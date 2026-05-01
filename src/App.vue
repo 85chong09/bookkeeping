@@ -2764,8 +2764,7 @@ function closeAddBudgetModal() {
 }
 
 function deleteBudget(id) {
-  const confirmed = window.confirm('确定要删除这个预算吗？')
-  if (confirmed === true) {
+  if (confirm('确定要删除这个预算吗？')) {
     deleteBudgetFromStorage(id)
     loadData()
     showToastMessage('预算已删除')
