@@ -15,7 +15,8 @@ const STORAGE_KEYS = {
   TRANSACTIONS: 'bookkeeping_transactions',
   ACCOUNTS: 'bookkeeping_accounts',
   CATEGORIES: 'bookkeeping_categories',
-  TEMPLATES: 'bookkeeping_templates'
+  TEMPLATES: 'bookkeeping_templates',
+  BUDGETS: 'bookkeeping_budgets'
 }
 
 function hashPasswordOld(password) {
@@ -847,6 +848,164 @@ function useTemplate(templateId, userId) {
   return null
 }
 
+function getBudgets(userId = null) {
+  const allBudgets = getData(STORAGE_KEYS.BUDGETS) || []
+  if (userId) {
+    return allBudgets.filter(b => b.userId === userId)
+  }
+  return allBudgets
+}
+
+function getFamilyBudgets(familyId) {
+  const members = getFamilyMembers(familyId)
+  const memberIds = members.map(m => m.userId)
+  const allBudgets = getData(STORAGE_KEYS.BUDGETS) || []
+  return allBudgets.filter(b => memberIds.includes(b.userId))
+}
+
+function addBudget(budget, userId) {
+  const budgets = getBudgets()
+  const newBudget = {
+    id: generateId(),
+    ...budget,
+    userId,
+    createdAt: new Date().toISOString()
+  }
+  budgets.push(newBudget)
+  saveData(STORAGE_KEYS.BUDGETS, budgets)
+  return newBudget
+}
+
+function updateBudget(id, updates) {
+  const budgets = getBudgets()
+  const index = budgets.findIndex(b => b.id === id)
+  if (index !== -1) {
+    budgets[index] = { ...budgets[index], ...updates }
+    saveData(STORAGE_KEYS.BUDGETS, budgets)
+    return budgets[index]
+  }
+  return null
+}
+
+function deleteBudget(id) {
+  const budgets = getBudgets()
+  const filtered = budgets.filter(b => b.id !== id)
+  saveData(STORAGE_KEYS.BUDGETS, filtered)
+}
+
+function getPeriodDateRange(period, customStartDate = null, customEndDate = null) {
+  const now = new Date()
+  let startDate, endDate
+
+  switch (period) {
+    case 'day':
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)
+      break
+    case 'week':
+      const dayOfWeek = now.getDay()
+      const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)
+      startDate = new Date(now.getFullYear(), now.getMonth(), diff)
+      endDate = new Date(startDate)
+      endDate.setDate(endDate.getDate() + 6)
+      endDate.setHours(23, 59, 59)
+      break
+    case 'month':
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
+      break
+    case 'year':
+      startDate = new Date(now.getFullYear(), 0, 1)
+      endDate = new Date(now.getFullYear(), 11, 31, 23, 59, 59)
+      break
+    case 'custom':
+      if (customStartDate && customEndDate) {
+        startDate = new Date(customStartDate)
+        endDate = new Date(customEndDate)
+        endDate.setHours(23, 59, 59)
+      } else {
+        return null
+      }
+      break
+    default:
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
+  }
+
+  return {
+    startDate: startDate.toISOString().split('T')[0],
+    endDate: endDate.toISOString().split('T')[0]
+  }
+}
+
+function calculateBudgetSpent(budget, transactions) {
+  const dateRange = getPeriodDateRange(budget.period, budget.customStartDate, budget.customEndDate)
+  if (!dateRange) return 0
+
+  let filteredTransactions = transactions.filter(t => {
+    const transactionDate = t.date
+    return t.type === 'expense' &&
+           transactionDate >= dateRange.startDate &&
+           transactionDate <= dateRange.endDate
+  })
+
+  if (budget.categoryPath && budget.categoryPath.length > 0) {
+    filteredTransactions = filteredTransactions.filter(t => {
+      if (!t.categoryPath) return false
+      return t.categoryPath.join('/').startsWith(budget.categoryPath.join('/'))
+    })
+  }
+
+  return filteredTransactions.reduce((sum, t) => sum + t.amount, 0)
+}
+
+function checkBudgetAlert(budget, spentAmount) {
+  const percentage = (spentAmount / budget.amount) * 100
+  const alertThreshold = budget.alertThreshold || 80
+
+  if (spentAmount >= budget.amount) {
+    return {
+      type: 'exceeded',
+      message: `预算 "${budget.name}" 已超出！已使用 ¥${spentAmount.toFixed(2)}，预算 ¥${budget.amount.toFixed(2)}`,
+      percentage,
+      spent: spentAmount,
+      budget: budget.amount
+    }
+  } else if (percentage >= alertThreshold) {
+    return {
+      type: 'warning',
+      message: `预算 "${budget.name}" 已使用 ${percentage.toFixed(0)}%，接近预算上限！已使用 ¥${spentAmount.toFixed(2)}，预算 ¥${budget.amount.toFixed(2)}`,
+      percentage,
+      spent: spentAmount,
+      budget: budget.amount
+    }
+  }
+
+  return null
+}
+
+function checkAllBudgets(budgets, transactions) {
+  const alerts = []
+  
+  for (const budget of budgets) {
+    if (!budget.isEnabled) continue
+    
+    const spent = calculateBudgetSpent(budget, transactions)
+    const alert = checkBudgetAlert(budget, spent)
+    
+    if (alert) {
+      alerts.push({
+        ...alert,
+        budgetId: budget.id,
+        budgetName: budget.name,
+        period: budget.period
+      })
+    }
+  }
+  
+  return alerts
+}
+
 function getCurrentUser() {
   if (currentUser) return currentUser
   const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_USER)
@@ -903,5 +1062,14 @@ export {
   addTemplate,
   updateTemplate,
   deleteTemplate,
-  useTemplate
+  useTemplate,
+  getBudgets,
+  getFamilyBudgets,
+  addBudget,
+  updateBudget,
+  deleteBudget,
+  getPeriodDateRange,
+  calculateBudgetSpent,
+  checkBudgetAlert,
+  checkAllBudgets
 }

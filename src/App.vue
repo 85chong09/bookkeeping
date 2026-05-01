@@ -497,6 +497,124 @@
           </div>
         </div>
 
+        <div v-if="activeTab === 'budget'" class="space-y-5">
+          <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+            <div class="relative z-10">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <h2 class="font-semibold text-lg" :style="goldTextGlow">📊 尊贵预算管理</h2>
+                  <p class="text-sm opacity-60 mt-1" :style="softGoldText">设置预算，掌控开支，彰显财富智慧</p>
+                </div>
+                <button
+                  @click="showAddBudgetModal = true"
+                  :style="smallLuxuryButtonStyle"
+                  class="font-medium py-2 px-5 rounded-lg transition-all duration-300"
+                >
+                  + 添加预算
+                </button>
+              </div>
+              
+              <div v-if="budgets.length === 0" class="p-10 text-center">
+                <p class="text-5xl mb-4 opacity-30">📊</p>
+                <p class="opacity-70" :style="softGoldText">暂无预算</p>
+                <p class="text-sm opacity-50 mt-2" :style="softGoldText">点击上方按钮添加您的第一个尊贵预算</p>
+              </div>
+              <div v-else class="space-y-4">
+                <div
+                  v-for="budget in budgets"
+                  :key="budget.id"
+                  class="p-5 rounded-xl transition-all duration-300"
+                  :style="templateCardStyle"
+                >
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center space-x-3">
+                      <div
+                        class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
+                        :style="getCategoryIconStyle('expense')"
+                      >
+                        {{ budget.categoryPath && budget.categoryPath.length > 0 ? getCategoryIcon(budget.categoryPath) : '💰' }}
+                      </div>
+                      <div>
+                        <p class="font-semibold" :style="softGoldText">{{ budget.name }}</p>
+                        <p class="text-xs opacity-60" :style="softGoldText">
+                          {{ getPeriodName(budget.period) }}
+                          <span v-if="budget.categoryPath && budget.categoryPath.length > 0">
+                            · {{ getCategoryName(budget.categoryPath) }}
+                          </span>
+                          <span v-else>
+                            · 全部支出
+                          </span>
+                          <span v-if="!budget.isEnabled" class="ml-2 px-2 py-0.5 rounded text-xs" :style="{ background: 'rgba(255,107,107,0.2)', color: '#FF6B6B' }">
+                            已禁用
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <span
+                        class="text-xs px-2 py-1 rounded-full"
+                        :style="{
+                          background: getBudgetStatus(budget).type === 'exceeded' ? 'rgba(255,107,107,0.2)' :
+                                     getBudgetStatus(budget).type === 'warning' ? 'rgba(255,165,0,0.2)' :
+                                     'rgba(76,175,80,0.2)',
+                          color: getBudgetStatus(budget).color
+                        }"
+                      >
+                        {{ getBudgetStatus(budget).text }}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div class="mb-2">
+                    <div class="flex justify-between text-sm mb-1">
+                      <span :style="softGoldText">
+                        已使用: ¥{{ getBudgetSpent(budget).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                      </span>
+                      <span :style="softGoldText">
+                        预算: ¥{{ budget.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                      </span>
+                    </div>
+                    <div class="h-3 rounded-full overflow-hidden" :style="{ background: 'rgba(255,215,0,0.1)' }">
+                      <div
+                        class="h-full rounded-full transition-all duration-500"
+                        :style="{
+                          width: getBudgetPercentage(budget) + '%',
+                          background: getBudgetStatus(budget).type === 'exceeded' ? 
+                            'linear-gradient(90deg, #FF6B6B, #FF8E8E)' :
+                            getBudgetStatus(budget).type === 'warning' ?
+                            'linear-gradient(90deg, #FFA500, #FFC107)' :
+                            'linear-gradient(90deg, #FFD700, #FFA500)'
+                        }"
+                      ></div>
+                    </div>
+                    <p class="text-xs mt-1 text-right" :style="softGoldText">
+                      {{ getBudgetPercentage(budget).toFixed(1) }}%
+                    </p>
+                  </div>
+                  
+                  <div class="flex justify-end space-x-3">
+                    <button
+                      @click="editBudget(budget)"
+                      :style="miniGoldButtonStyle"
+                      class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                    >
+                      ✏️ 编辑
+                    </button>
+                    <button
+                      @click="deleteBudget(budget.id)"
+                      class="text-xs opacity-70 hover:opacity-100 transition-opacity"
+                      :style="dangerTextStyle"
+                    >
+                      🗑️ 删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="absolute top-4 right-4 text-4xl opacity-20">📊</div>
+          </div>
+        </div>
+
         <div v-if="activeTab === 'categories'" class="space-y-5">
           <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
             <div class="relative z-10">
@@ -1235,6 +1353,217 @@
         </div>
       </div>
 
+      <div v-if="showAddBudgetModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">{{ editingBudget ? '✏️ 编辑尊贵预算' : '➕ 添加尊贵预算' }}</h3>
+            <button @click="closeAddBudgetModal" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-5">
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 预算名称</label>
+              <input
+                v-model="budgetFormData.name"
+                type="text"
+                placeholder="例如：月度生活费、餐饮预算"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">💵 预算金额</label>
+              <input
+                v-model.number="budgetFormData.amount"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="请输入预算金额"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 font-medium text-lg"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">📅 周期类型</label>
+              <select
+                v-model="budgetFormData.period"
+                :style="luxurySelectStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              >
+                <option value="day">每日</option>
+                <option value="week">每周</option>
+                <option value="month">每月</option>
+                <option value="year">每年</option>
+                <option value="custom">自定义周期</option>
+              </select>
+            </div>
+
+            <div v-if="budgetFormData.period === 'custom'" class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">开始日期</label>
+                <input
+                  v-model="budgetFormData.customStartDate"
+                  type="date"
+                  :style="luxuryInputStyle"
+                  class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">结束日期</label>
+                <input
+                  v-model="budgetFormData.customEndDate"
+                  type="date"
+                  :style="luxuryInputStyle"
+                  class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">🏷️ 适用分类（可选）</label>
+              <p class="text-xs opacity-50 mb-2" :style="softGoldText">不选择则适用于所有支出</p>
+              <div :style="luxuryInputStyle" class="rounded-xl overflow-hidden">
+                <div class="flex flex-wrap gap-2 p-3 border-b" :style="goldBorderStyle" v-if="budgetSelectedCategoryPath.length > 0">
+                  <button
+                    v-for="(catId, index) in budgetSelectedCategoryPath"
+                    :key="catId"
+                    @click="selectBudgetCategoryLevel(index)"
+                    :style="categoryPathButtonStyle"
+                    class="px-3 py-1.5 text-sm rounded-lg font-medium transition-all duration-300"
+                  >
+                    {{ getCategoryNameById(catId) }}
+                    <span v-if="index < budgetSelectedCategoryPath.length - 1" class="ml-1 opacity-60">›</span>
+                  </button>
+                  <button
+                    @click="budgetSelectedCategoryPath = []; budgetFormData.categoryPath = []"
+                    class="px-3 py-1.5 text-sm rounded-lg font-medium transition-all duration-300"
+                    :style="cancelButtonStyle"
+                  >
+                    清除
+                  </button>
+                </div>
+                <div class="grid grid-cols-4 gap-2 p-3 max-h-48 overflow-y-auto">
+                  <button
+                    v-for="category in budgetCurrentCategoryOptions"
+                    :key="category.id"
+                    @click="selectBudgetCategory(category)"
+                    :style="getCategoryOptionStyle(isBudgetCategorySelected(category.id))"
+                    class="p-3 rounded-xl text-center transition-all duration-300"
+                  >
+                    <div class="text-2xl">{{ getCategoryIcon([category.id]) }}</div>
+                    <div class="text-xs mt-1 font-medium" :style="softGoldText">{{ category.name }}</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">⚠️ 预警阈值</label>
+              <p class="text-xs opacity-50 mb-2" :style="softGoldText">当支出达到预算的该百分比时触发预警</p>
+              <input
+                v-model.number="budgetFormData.alertThreshold"
+                type="number"
+                min="1"
+                max="99"
+                placeholder="80"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              />
+              <p class="text-xs opacity-40 mt-1" :style="softGoldText">
+                建议值：80%（即支出达到预算的80%时预警）
+              </p>
+            </div>
+
+            <div class="flex items-center space-x-3">
+              <input
+                type="checkbox"
+                v-model="budgetFormData.isEnabled"
+                id="budgetEnabled"
+                class="w-5 h-5 rounded"
+              />
+              <label for="budgetEnabled" class="text-sm font-medium" :style="softGoldText">
+                启用该预算
+              </label>
+            </div>
+          </div>
+          <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+            <button
+              @click="closeAddBudgetModal"
+              :style="cancelButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ❌ 取消
+            </button>
+            <button
+              @click="saveBudget"
+              :disabled="!isBudgetFormValid"
+              :style="getSubmitButtonStyle(isBudgetFormValid)"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              {{ editingBudget ? '💾 保存' : '✅ 添加' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showBudgetAlertModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">
+              {{ budgetAlerts.some(a => a.type === 'exceeded') ? '🚨 预算已超出' : '⚠️ 预算预警' }}
+            </h3>
+            <button @click="showBudgetAlertModal = false; budgetAlerts = []" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-4">
+            <p class="text-sm opacity-70" :style="softGoldText">
+              以下预算需要您的关注：
+            </p>
+            <div class="space-y-3">
+              <div
+                v-for="(alert, index) in budgetAlerts"
+                :key="index"
+                class="p-4 rounded-xl"
+                :style="{
+                  background: alert.type === 'exceeded' ? 'rgba(255,107,107,0.1)' : 'rgba(255,165,0,0.1)',
+                  border: alert.type === 'exceeded' ? '1px solid rgba(255,107,107,0.3)' : '1px solid rgba(255,165,0,0.3)'
+                }"
+              >
+                <div class="flex items-center space-x-2 mb-2">
+                  <span class="text-xl">{{ alert.type === 'exceeded' ? '🚨' : '⚠️' }}</span>
+                  <span class="font-semibold" :style="alert.type === 'exceeded' ? dangerTextStyle : softGoldText">
+                    {{ alert.budgetName }}
+                  </span>
+                </div>
+                <p class="text-sm opacity-80" :style="softGoldText">{{ alert.message }}</p>
+                <div class="mt-2 flex items-center justify-between text-xs">
+                  <span :style="softGoldText">
+                    已使用: ¥{{ alert.spent.toFixed(2) }} / ¥{{ alert.budget.toFixed(2) }}
+                  </span>
+                  <span
+                    class="font-bold"
+                    :style="{
+                      color: alert.type === 'exceeded' ? '#FF6B6B' : '#FFA500'
+                    }"
+                  >
+                    {{ alert.percentage.toFixed(0) }}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="p-5 border-t" :style="goldBorderStyle">
+            <button
+              @click="showBudgetAlertModal = false; budgetAlerts = []; activeTab = 'budget'"
+              :style="luxuryButtonStyle"
+              class="w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              📊 查看预算详情
+            </button>
+          </div>
+        </div>
+      </div>
+
       <Transition name="fade">
         <div v-if="showToast" class="fixed top-24 left-1/2 transform -translate-x-1/2 z-50">
           <div :style="toastStyle" class="px-8 py-4 rounded-xl shadow-2xl font-semibold">
@@ -1279,7 +1608,15 @@ import {
   generateInviteCode,
   joinFamily,
   getFamilyMembers,
-  updateUserDisplayName
+  updateUserDisplayName,
+  getBudgets,
+  getFamilyBudgets,
+  addBudget,
+  updateBudget,
+  deleteBudget as deleteBudgetFromStorage,
+  getPeriodDateRange,
+  calculateBudgetSpent,
+  checkAllBudgets
 } from './utils/database'
 import CategoryItem from './components/CategoryItem.vue'
 import Login from './components/Login.vue'
@@ -1289,6 +1626,7 @@ const currentUser = ref(null)
 
 const tabs = [
   { id: 'transactions', name: '📜 流水' },
+  { id: 'budget', name: '📊 预算' },
   { id: 'family', name: '👨‍👩‍👦 家庭' },
   { id: 'quick', name: '⚡ 快速' },
   { id: 'templates', name: '📋 模板' },
@@ -1300,6 +1638,7 @@ const transactions = ref([])
 const accounts = ref([])
 const categories = ref([])
 const templates = ref([])
+const budgets = ref([])
 
 const familyMembers = ref([])
 const viewMemberFilter = ref(null)
@@ -1326,11 +1665,16 @@ const showAddTemplateModal = ref(false)
 const showAddCategoryModal = ref(false)
 const showAddAccountModal = ref(false)
 const showChangePasswordModal = ref(false)
+const showAddBudgetModal = ref(false)
+const showBudgetAlertModal = ref(false)
 
 const editingTransaction = ref(null)
 const editingTemplate = ref(null)
 const editingCategory = ref(null)
 const editingAccount = ref(null)
+const editingBudget = ref(null)
+
+const budgetAlerts = ref([])
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -1374,6 +1718,19 @@ const accountFormData = ref({
   icon: '💳',
   color: '#FFD700'
 })
+
+const budgetFormData = ref({
+  name: '',
+  amount: 0,
+  period: 'month',
+  categoryPath: [],
+  customStartDate: '',
+  customEndDate: '',
+  alertThreshold: 80,
+  isEnabled: true
+})
+
+const budgetSelectedCategoryPath = ref([])
 
 const accountIcons = ['💎', '👑', '💰', '💳', '🏦', '💵', '💬', '📱', '🎁', '🛍️']
 const accountColors = [
@@ -1767,6 +2124,21 @@ const templateCurrentCategoryOptions = computed(() => {
   return category?.children || []
 })
 
+const budgetCurrentCategoryOptions = computed(() => {
+  if (budgetSelectedCategoryPath.value.length === 0) {
+    return expenseCategories.value
+  }
+  
+  const lastCatId = budgetSelectedCategoryPath.value[budgetSelectedCategoryPath.value.length - 1]
+  const category = findCategoryInTree(categories.value, lastCatId)
+  return category?.children || []
+})
+
+const isBudgetFormValid = computed(() => {
+  return budgetFormData.value.name.trim() && 
+         budgetFormData.value.amount > 0
+})
+
 function findCategoryInTree(categories, id) {
   for (const cat of categories) {
     if (cat.id === id) return cat
@@ -1891,6 +2263,27 @@ function selectTemplateCategory(category) {
 function selectTemplateCategoryLevel(level) {
   templateSelectedCategoryPath.value = templateSelectedCategoryPath.value.slice(0, level + 1)
   templateFormData.value.categoryPath = [...templateSelectedCategoryPath.value]
+}
+
+function selectBudgetCategory(category) {
+  const currentLevel = budgetSelectedCategoryPath.value.length
+  
+  if (category.children && category.children.length > 0) {
+    budgetSelectedCategoryPath.value = [...budgetSelectedCategoryPath.value.slice(0, currentLevel), category.id]
+    budgetFormData.value.categoryPath = [...budgetSelectedCategoryPath.value]
+  } else {
+    budgetSelectedCategoryPath.value = [...budgetSelectedCategoryPath.value.slice(0, currentLevel), category.id]
+    budgetFormData.value.categoryPath = [...budgetSelectedCategoryPath.value]
+  }
+}
+
+function selectBudgetCategoryLevel(level) {
+  budgetSelectedCategoryPath.value = budgetSelectedCategoryPath.value.slice(0, level + 1)
+  budgetFormData.value.categoryPath = [...budgetSelectedCategoryPath.value]
+}
+
+function isBudgetCategorySelected(categoryId) {
+  return budgetSelectedCategoryPath.value.includes(categoryId)
 }
 
 async function handleLoginSuccess() {
@@ -2055,12 +2448,27 @@ function loadData() {
     accounts.value = getAccounts(currentUser.value.id)
     categories.value = getCategories(currentUser.value.id)
     templates.value = getTemplates(currentUser.value.id)
+    loadBudgets()
     loadTransactions()
   } else {
     transactions.value = getTransactions()
     accounts.value = getAccounts()
     categories.value = getCategories()
     templates.value = getTemplates()
+    budgets.value = getBudgets()
+  }
+}
+
+function loadBudgets() {
+  if (!currentUser.value) {
+    budgets.value = getBudgets()
+    return
+  }
+  
+  if (currentUser.value.familyId) {
+    budgets.value = getFamilyBudgets(currentUser.value.familyId)
+  } else {
+    budgets.value = getBudgets(currentUser.value.id)
   }
 }
 
@@ -2114,6 +2522,12 @@ function saveTransaction() {
   
   loadTransactions()
   closeAddModal()
+  
+  if (formData.value.type === 'expense') {
+    setTimeout(() => {
+      checkAndShowBudgetAlerts()
+    }, 100)
+  }
 }
 
 function closeAddModal() {
@@ -2142,6 +2556,12 @@ function quickAdd(template) {
   useTemplate(template.id, currentUser.value?.id)
   loadTransactions()
   showToastMessage(`已记账：${template.name}`)
+  
+  if (template.type === 'expense') {
+    setTimeout(() => {
+      checkAndShowBudgetAlerts()
+    }, 100)
+  }
 }
 
 function editTemplate(template) {
@@ -2293,6 +2713,113 @@ function deleteAccount(id) {
     deleteAccountFromStorage(id)
     loadData()
     showToastMessage('账户已删除')
+  }
+}
+
+function editBudget(budget) {
+  editingBudget.value = { ...budget }
+  budgetFormData.value = {
+    name: budget.name,
+    amount: budget.amount,
+    period: budget.period,
+    categoryPath: [...(budget.categoryPath || [])],
+    customStartDate: budget.customStartDate || '',
+    customEndDate: budget.customEndDate || '',
+    alertThreshold: budget.alertThreshold || 80,
+    isEnabled: budget.isEnabled
+  }
+  budgetSelectedCategoryPath.value = [...(budget.categoryPath || [])]
+  showAddBudgetModal.value = true
+}
+
+function saveBudget() {
+  if (!isBudgetFormValid.value) return
+  
+  if (editingBudget.value) {
+    updateBudget(editingBudget.value.id, budgetFormData.value)
+    showToastMessage('预算已更新')
+  } else {
+    addBudget(budgetFormData.value, currentUser.value?.id)
+    showToastMessage('预算已添加')
+  }
+  
+  loadData()
+  closeAddBudgetModal()
+}
+
+function closeAddBudgetModal() {
+  showAddBudgetModal.value = false
+  editingBudget.value = null
+  budgetFormData.value = {
+    name: '',
+    amount: 0,
+    period: 'month',
+    categoryPath: [],
+    customStartDate: '',
+    customEndDate: '',
+    alertThreshold: 80,
+    isEnabled: true
+  }
+  budgetSelectedCategoryPath.value = []
+}
+
+function deleteBudget(id) {
+  if (confirm('确定要删除这个预算吗？')) {
+    deleteBudgetFromStorage(id)
+    loadData()
+    showToastMessage('预算已删除')
+  }
+}
+
+function getPeriodName(period) {
+  const periodNames = {
+    day: '每日',
+    week: '每周',
+    month: '每月',
+    year: '每年',
+    custom: '自定义周期'
+  }
+  return periodNames[period] || period
+}
+
+function getBudgetSpent(budget) {
+  return calculateBudgetSpent(budget, transactions.value)
+}
+
+function getBudgetPercentage(budget) {
+  const spent = getBudgetSpent(budget)
+  if (budget.amount <= 0) return 0
+  return Math.min((spent / budget.amount) * 100, 100)
+}
+
+function getBudgetStatus(budget) {
+  const percentage = getBudgetPercentage(budget)
+  const alertThreshold = budget.alertThreshold || 80
+  
+  if (percentage >= 100) {
+    return { type: 'exceeded', text: '已超出', color: '#FF6B6B' }
+  } else if (percentage >= alertThreshold) {
+    return { type: 'warning', text: '接近上限', color: '#FFA500' }
+  }
+  return { type: 'normal', text: '正常', color: '#4CAF50' }
+}
+
+function checkAndShowBudgetAlerts() {
+  if (!currentUser.value) return
+  
+  const relevantTransactions = currentUser.value.familyId 
+    ? getFamilyTransactions(currentUser.value.familyId)
+    : getTransactions(currentUser.value.id)
+  
+  const relevantBudgets = currentUser.value.familyId
+    ? getFamilyBudgets(currentUser.value.familyId)
+    : getBudgets(currentUser.value.id)
+  
+  const alerts = checkAllBudgets(relevantBudgets, relevantTransactions)
+  
+  if (alerts.length > 0) {
+    budgetAlerts.value = alerts
+    showBudgetAlertModal.value = true
   }
 }
 
