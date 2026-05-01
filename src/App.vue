@@ -497,12 +497,16 @@
           </div>
         </div>
 
+        <div v-if="activeTab === 'stats'" class="space-y-5">
+          <Stats ref="statsRef" :viewMemberFilter="viewMemberFilter" />
+        </div>
+
         <div v-if="activeTab === 'budget'" class="space-y-5">
           <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
             <div class="relative z-10">
               <div class="flex items-center justify-between mb-5">
                 <div>
-                  <h2 class="font-semibold text-lg" :style="goldTextGlow">📊 尊贵预算管理</h2>
+                  <h2 class="font-semibold text-lg" :style="goldTextGlow">💰 尊贵预算管理</h2>
                   <p class="text-sm opacity-60 mt-1" :style="softGoldText">设置预算，掌控开支，彰显财富智慧</p>
                 </div>
                 <button
@@ -1620,18 +1624,22 @@ import {
 } from './utils/database'
 import CategoryItem from './components/CategoryItem.vue'
 import Login from './components/Login.vue'
+import Stats from './components/Stats.vue'
 
 const isLoggedIn = ref(false)
 const currentUser = ref(null)
 
 const tabs = [
   { id: 'transactions', name: '📜 流水' },
-  { id: 'budget', name: '📊 预算' },
+  { id: 'stats', name: '📊 统计' },
+  { id: 'budget', name: '💰 预算' },
   { id: 'family', name: '👨‍👩‍👦 家庭' },
   { id: 'quick', name: '⚡ 快速' },
   { id: 'templates', name: '📋 模板' },
   { id: 'categories', name: '🏷️ 分类' }
 ]
+
+const statsRef = ref(null)
 const activeTab = ref('transactions')
 
 const transactions = ref([])
