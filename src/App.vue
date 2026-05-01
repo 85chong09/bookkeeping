@@ -1,0 +1,1741 @@
+<template>
+  <div class="min-h-screen" :style="globalBackground">
+    <!-- 头部 -->
+    <header :style="luxuryHeaderStyle">
+      <div class="max-w-4xl mx-auto relative z-10">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-3xl font-bold mb-1" :style="goldTextGlow">
+              💰 尊贵记账
+            </h1>
+            <p class="text-sm opacity-80" :style="softGoldText">
+              专为高端人士打造的私人财务管家
+            </p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs opacity-60 mb-1" :style="softGoldText">总资产</p>
+            <p class="text-2xl font-bold" :style="goldTextGlow">
+              ¥{{ totalAssets.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </p>
+          </div>
+        </div>
+      </div>
+      <!-- 装饰性光晕 -->
+      <div class="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20" 
+           :style="{ background: 'radial-gradient(circle, #FFD700 0%, transparent 70%)', filter: 'blur(40px)' }"></div>
+      <div class="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15" 
+           :style="{ background: 'radial-gradient(circle, #FFA500 0%, transparent 70%)', filter: 'blur(30px)' }"></div>
+    </header>
+
+    <!-- 导航标签 -->
+    <nav :style="luxuryNavStyle" class="sticky top-0 z-10">
+      <div class="max-w-4xl mx-auto flex">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          @click="activeTab = tab.id"
+          :style="getTabStyle(activeTab === tab.id)"
+          class="flex-1 py-4 px-4 text-center font-semibold transition-all duration-300 relative overflow-hidden"
+        >
+          <span class="relative z-10">{{ tab.name }}</span>
+          <!-- 选中时的底部金色线条 -->
+          <div 
+            v-if="activeTab === tab.id"
+            class="absolute bottom-0 left-1/4 right-1/4 h-0.5"
+            :style="{ background: 'linear-gradient(to right, transparent, #FFD700, transparent)' }"
+          ></div>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="max-w-4xl mx-auto p-4 relative z-10">
+      <!-- 流水记录 -->
+      <div v-if="activeTab === 'transactions'" class="space-y-5">
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-2 gap-4">
+          <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+            <div class="relative z-10">
+              <p class="text-sm opacity-70 mb-1" :style="softGoldText">本月支出</p>
+              <p class="text-2xl font-bold" :style="expenseGlowText">
+                -¥{{ monthlyExpense.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+              </p>
+              <p class="text-xs opacity-50 mt-2" :style="softGoldText">为尊贵生活买单</p>
+            </div>
+            <!-- 装饰 -->
+            <div class="absolute top-2 right-2 text-3xl opacity-30">💎</div>
+            <div class="absolute -bottom-4 -right-4 w-20 h-20 rounded-full opacity-10"
+                 :style="{ background: 'radial-gradient(circle, #FFD700 0%, transparent 70%)' }"></div>
+          </div>
+          <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+            <div class="relative z-10">
+              <p class="text-sm opacity-70 mb-1" :style="softGoldText">本月收入</p>
+              <p class="text-2xl font-bold" :style="incomeGlowText">
+                +¥{{ monthlyIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+              </p>
+              <p class="text-xs opacity-50 mt-2" :style="softGoldText">财富持续增长</p>
+            </div>
+            <!-- 装饰 -->
+            <div class="absolute top-2 right-2 text-3xl opacity-30">💰</div>
+            <div class="absolute -bottom-4 -right-4 w-20 h-20 rounded-full opacity-10"
+                 :style="{ background: 'radial-gradient(circle, #00FF00 0%, transparent 70%)' }"></div>
+          </div>
+        </div>
+
+        <!-- 添加记录按钮 -->
+        <button
+          @click="showAddModal = true"
+          :style="luxuryButtonStyle"
+          class="w-full font-semibold py-4 px-6 rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center space-x-3 relative overflow-hidden group"
+        >
+          <span class="text-2xl">+</span>
+          <span class="text-lg">尊贵记账</span>
+          <!-- 悬停光晕效果 -->
+          <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+               :style="{ background: 'radial-gradient(circle at center, rgba(255,215,0,0.3) 0%, transparent 70%)' }"></div>
+        </button>
+
+        <!-- 记录列表 -->
+        <div :style="glassCardStyle" class="rounded-xl overflow-hidden">
+          <div class="p-5 border-b" :style="goldBorderStyle">
+            <h2 class="font-semibold text-lg" :style="goldTextGlow">📜 尊贵交易记录</h2>
+            <p class="text-xs opacity-60 mt-1" :style="softGoldText">每一笔都是您的财富足迹</p>
+          </div>
+          <div v-if="transactions.length === 0" class="p-10 text-center">
+            <p class="text-5xl mb-4 opacity-30">👑</p>
+            <p class="text-lg opacity-70" :style="softGoldText">暂无记录</p>
+            <p class="text-sm opacity-50 mt-2" :style="softGoldText">点击上方按钮开始您的第一笔尊贵记账</p>
+          </div>
+          <div v-else class="divide-y" :style="goldDivideStyle">
+            <div
+              v-for="transaction in transactions"
+              :key="transaction.id"
+              class="p-5 transition-all duration-300 hover:scale-[1.01] cursor-pointer"
+              :style="transactionHoverStyle"
+            >
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                  <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
+                    :style="getCategoryIconStyle(transaction.type)"
+                  >
+                    {{ getCategoryIcon(transaction.categoryPath) }}
+                  </div>
+                  <div>
+                    <p class="font-semibold" :style="softGoldText">
+                      {{ getCategoryName(transaction.categoryPath) }}
+                    </p>
+                    <p class="text-sm opacity-60" :style="softGoldText">
+                      {{ transaction.date }} · {{ getAccountName(transaction.accountId) }}
+                    </p>
+                    <p v-if="transaction.note" class="text-xs opacity-40 mt-1" :style="softGoldText">
+                      {{ transaction.note }}
+                    </p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <p
+                    class="font-bold text-xl"
+                    :style="getAmountStyle(transaction.type)"
+                  >
+                    {{ transaction.type === 'expense' ? '-' : '+' }}¥{{ transaction.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                  </p>
+                  <div class="flex space-x-4 mt-2 justify-end">
+                    <button
+                      @click="editTransaction(transaction)"
+                      class="text-sm opacity-70 hover:opacity-100 transition-opacity"
+                      :style="softGoldText"
+                    >
+                      ✏️ 编辑
+                    </button>
+                    <button
+                      @click="deleteTransaction(transaction.id)"
+                      class="text-sm opacity-70 hover:opacity-100 transition-opacity"
+                      :style="dangerTextStyle"
+                    >
+                      🗑️ 删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快速记账 -->
+      <div v-if="activeTab === 'quick'" class="space-y-5">
+        <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+          <div class="relative z-10">
+            <h2 class="font-semibold text-lg mb-2" :style="goldTextGlow">⚡ 尊贵快速记账</h2>
+            <p class="text-sm opacity-70 mb-5" :style="softGoldText">一键记账，彰显尊贵品味</p>
+            
+            <!-- 常用模板网格 -->
+            <div class="grid grid-cols-3 gap-4">
+              <button
+                v-for="template in templates"
+                :key="template.id"
+                @click="quickAdd(template)"
+                :style="getQuickTemplateStyle(template.type)"
+                class="p-5 rounded-xl transition-all duration-300 text-center relative overflow-hidden group"
+              >
+                <div class="relative z-10">
+                  <div class="text-3xl mb-2">{{ getCategoryIcon(template.categoryPath) }}</div>
+                  <p class="font-semibold" :style="softGoldText">{{ template.name }}</p>
+                  <p
+                    class="text-lg font-bold mt-1"
+                    :style="getAmountStyle(template.type)"
+                  >
+                    {{ template.type === 'expense' ? '-' : '+' }}¥{{ template.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                  </p>
+                </div>
+                <!-- 悬停效果 -->
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                     :style="{ background: 'radial-gradient(circle at center, rgba(255,215,0,0.2) 0%, transparent 70%)' }"></div>
+              </button>
+            </div>
+          </div>
+          <!-- 装饰 -->
+          <div class="absolute top-4 right-4 text-4xl opacity-20">✨</div>
+        </div>
+
+        <!-- 最近快速记录 -->
+        <div :style="glassCardStyle" class="rounded-xl overflow-hidden">
+          <div class="p-5 border-b" :style="goldBorderStyle">
+            <h2 class="font-semibold text-lg" :style="goldTextGlow">📋 最近尊贵记录</h2>
+          </div>
+          <div v-if="recentTransactions.length === 0" class="p-10 text-center">
+            <p class="text-5xl mb-4 opacity-30">💫</p>
+            <p class="opacity-70" :style="softGoldText">暂无快速记账记录</p>
+          </div>
+          <div v-else class="divide-y" :style="goldDivideStyle">
+            <div
+              v-for="transaction in recentTransactions"
+              :key="transaction.id"
+              class="p-4 transition-all duration-300"
+              :style="transactionHoverStyle"
+            >
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                  <div
+                    class="w-10 h-10 rounded-lg flex items-center justify-center text-xl"
+                    :style="getCategoryIconStyle(transaction.type)"
+                  >
+                    {{ getCategoryIcon(transaction.categoryPath) }}
+                  </div>
+                  <div>
+                    <p class="font-medium" :style="softGoldText">
+                      {{ getCategoryName(transaction.categoryPath) }}
+                    </p>
+                    <p class="text-sm opacity-60" :style="softGoldText">
+                      {{ transaction.date }}
+                    </p>
+                  </div>
+                </div>
+                <p
+                  class="font-bold text-lg"
+                  :style="getAmountStyle(transaction.type)"
+                >
+                  {{ transaction.type === 'expense' ? '-' : '+' }}¥{{ transaction.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 记账模板 -->
+      <div v-if="activeTab === 'templates'" class="space-y-5">
+        <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="font-semibold text-lg" :style="goldTextGlow">📋 尊贵记账模板</h2>
+                <p class="text-sm opacity-60 mt-1" :style="softGoldText">管理您的专属记账模板</p>
+              </div>
+              <button
+                @click="showAddTemplateModal = true"
+                :style="smallLuxuryButtonStyle"
+                class="font-medium py-2 px-5 rounded-lg transition-all duration-300 relative overflow-hidden group"
+              >
+                <span class="relative z-10">+ 添加模板</span>
+              </button>
+            </div>
+            
+            <div v-if="templates.length === 0" class="p-10 text-center">
+              <p class="text-5xl mb-4 opacity-30">📝</p>
+              <p class="opacity-70" :style="softGoldText">暂无模板</p>
+              <p class="text-sm opacity-50 mt-2" :style="softGoldText">点击上方按钮添加您的第一个尊贵模板</p>
+            </div>
+            <div v-else class="space-y-4">
+              <div
+                v-for="template in templates"
+                :key="template.id"
+                class="p-5 rounded-xl transition-all duration-300"
+                :style="templateCardStyle"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-4">
+                    <div
+                      class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
+                      :style="getCategoryIconStyle(template.type)"
+                    >
+                      {{ getCategoryIcon(template.categoryPath) }}
+                    </div>
+                    <div>
+                      <p class="font-semibold" :style="softGoldText">{{ template.name }}</p>
+                      <p class="text-sm opacity-60" :style="softGoldText">
+                        {{ getCategoryName(template.categoryPath) }} · {{ getAccountName(template.accountId) }}
+                      </p>
+                      <p v-if="template.note" class="text-xs opacity-40 mt-1" :style="softGoldText">
+                        {{ template.note }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <p
+                      class="font-bold text-xl"
+                      :style="getAmountStyle(template.type)"
+                    >
+                      {{ template.type === 'expense' ? '-' : '+' }}¥{{ template.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                    </p>
+                    <div class="flex space-x-3 mt-2 justify-end">
+                      <button
+                        @click="quickAdd(template)"
+                        :style="miniGoldButtonStyle"
+                        class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                      >
+                        ✨ 记账
+                      </button>
+                      <button
+                        @click="editTemplate(template)"
+                        class="text-xs opacity-70 hover:opacity-100 transition-opacity"
+                        :style="softGoldText"
+                      >
+                        编辑
+                      </button>
+                      <button
+                        @click="deleteTemplate(template.id)"
+                        class="text-xs opacity-70 hover:opacity-100 transition-opacity"
+                        :style="dangerTextStyle"
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 装饰 -->
+          <div class="absolute top-4 right-4 text-4xl opacity-20">👑</div>
+        </div>
+      </div>
+
+      <!-- 分类管理 -->
+      <div v-if="activeTab === 'categories'" class="space-y-5">
+        <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="font-semibold text-lg" :style="goldTextGlow">🏷️ 尊贵分类管理</h2>
+                <p class="text-sm opacity-60 mt-1" :style="softGoldText">支持无限级创建个性化分类</p>
+              </div>
+              <button
+                @click="showAddCategoryModal = true; categoryParentId = null"
+                :style="smallLuxuryButtonStyle"
+                class="font-medium py-2 px-5 rounded-lg transition-all duration-300"
+              >
+                + 添加一级分类
+              </button>
+            </div>
+            
+            <!-- 支出分类 -->
+            <div class="mb-6">
+              <h3 class="font-medium mb-3 flex items-center" :style="softGoldText">
+                <span class="w-3 h-3 rounded-full mr-2" :style="{ background: 'linear-gradient(135deg, #FF6B6B, #FF8E8E)' }"></span>
+                💸 支出分类
+              </h3>
+              <div class="space-y-2">
+                <template v-for="category in expenseCategories" :key="category.id">
+                  <CategoryItem
+                    :category="category"
+                    :level="0"
+                    @add-child="addChildCategory"
+                    @edit="editCategory"
+                    @delete="deleteCategory"
+                    :style-props="{
+                      goldBorderStyle,
+                      softGoldText,
+                      goldTextGlow,
+                      dangerTextStyle,
+                      miniGoldButtonStyle
+                    }"
+                  />
+                </template>
+              </div>
+            </div>
+
+            <!-- 收入分类 -->
+            <div>
+              <h3 class="font-medium mb-3 flex items-center" :style="softGoldText">
+                <span class="w-3 h-3 rounded-full mr-2" :style="{ background: 'linear-gradient(135deg, #4CAF50, #8BC34A)' }"></span>
+                💰 收入分类
+              </h3>
+              <div class="space-y-2">
+                <template v-for="category in incomeCategories" :key="category.id">
+                  <CategoryItem
+                    :category="category"
+                    :level="0"
+                    @add-child="addChildCategory"
+                    @edit="editCategory"
+                    @delete="deleteCategory"
+                    :style-props="{
+                      goldBorderStyle,
+                      softGoldText,
+                      goldTextGlow,
+                      dangerTextStyle,
+                      miniGoldButtonStyle
+                    }"
+                  />
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 账户管理 -->
+        <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="font-semibold text-lg" :style="goldTextGlow">💳 尊贵账户管理</h2>
+                <p class="text-sm opacity-60 mt-1" :style="softGoldText">管理您的多个资金账户</p>
+              </div>
+              <button
+                @click="showAddAccountModal = true"
+                :style="smallLuxuryButtonStyle"
+                class="font-medium py-2 px-5 rounded-lg transition-all duration-300"
+              >
+                + 添加账户
+              </button>
+            </div>
+            
+            <div v-if="accounts.length === 0" class="p-10 text-center">
+              <p class="text-5xl mb-4 opacity-30">💳</p>
+              <p class="opacity-70" :style="softGoldText">暂无账户</p>
+            </div>
+            <div v-else class="grid grid-cols-2 gap-4">
+              <div
+                v-for="account in accounts"
+                :key="account.id"
+                class="p-5 rounded-xl transition-all duration-300"
+                :style="getAccountCardStyle(account.color)"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <div
+                      class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
+                      :style="getAccountIconStyle(account.color)"
+                    >
+                      {{ account.icon }}
+                    </div>
+                    <div>
+                      <p class="font-semibold" :style="softGoldText">{{ account.name }}</p>
+                    </div>
+                  </div>
+                  <div class="flex space-x-2">
+                    <button
+                      @click="editAccount(account)"
+                      class="text-xs opacity-70 hover:opacity-100 transition-opacity"
+                      :style="softGoldText"
+                    >
+                      编辑
+                    </button>
+                    <button
+                      @click="deleteAccount(account.id)"
+                      class="text-xs opacity-70 hover:opacity-100 transition-opacity"
+                      :style="dangerTextStyle"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 添加/编辑记录弹窗 -->
+    <div v-if="showAddModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+      <div :style="modalCardStyle" class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl">
+        <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+          <h3 class="font-semibold text-xl" :style="goldTextGlow">{{ editingTransaction ? '✏️ 编辑尊贵记录' : '➕ 添加尊贵记录' }}</h3>
+          <button @click="closeAddModal" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <!-- 类型切换 -->
+          <div class="flex space-x-3">
+            <button
+              @click="formData.type = 'expense'"
+              :style="getTypeButtonStyle(formData.type === 'expense', 'expense')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💸 支出
+            </button>
+            <button
+              @click="formData.type = 'income'"
+              :style="getTypeButtonStyle(formData.type === 'income', 'income')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💰 收入
+            </button>
+          </div>
+
+          <!-- 金额 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">💵 金额</label>
+            <input
+              v-model.number="formData.amount"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="请输入金额"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 font-medium text-lg"
+            />
+          </div>
+
+          <!-- 日期 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📅 日期</label>
+            <input
+              v-model="formData.date"
+              type="date"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            />
+          </div>
+
+          <!-- 账户 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">🏦 账户</label>
+            <select
+              v-model="formData.accountId"
+              :style="luxurySelectStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            >
+              <option value="">请选择账户</option>
+              <option v-for="account in accounts" :key="account.id" :value="account.id">
+                {{ account.icon }} {{ account.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- 分类选择器 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">🏷️ 分类</label>
+            <div :style="luxuryInputStyle" class="rounded-xl overflow-hidden">
+              <div class="flex flex-wrap gap-2 p-3 border-b" :style="goldBorderStyle" v-if="selectedCategoryPath.length > 0">
+                <button
+                  v-for="(catId, index) in selectedCategoryPath"
+                  :key="catId"
+                  @click="selectCategoryLevel(index)"
+                  :style="categoryPathButtonStyle"
+                  class="px-3 py-1.5 text-sm rounded-lg font-medium transition-all duration-300"
+                >
+                  {{ getCategoryNameById(catId) }}
+                  <span v-if="index < selectedCategoryPath.length - 1" class="ml-1 opacity-60">›</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-4 gap-2 p-3 max-h-48 overflow-y-auto">
+                <button
+                  v-for="category in currentCategoryOptions"
+                  :key="category.id"
+                  @click="selectCategory(category)"
+                  :style="getCategoryOptionStyle(isCategorySelected(category.id))"
+                  class="p-3 rounded-xl text-center transition-all duration-300"
+                >
+                  <div class="text-2xl">{{ getCategoryIcon([category.id]) }}</div>
+                  <div class="text-xs mt-1 font-medium" :style="softGoldText">{{ category.name }}</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 备注 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📝 备注</label>
+            <textarea
+              v-model="formData.note"
+              placeholder="可选，添加备注信息"
+              rows="2"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 resize-none"
+            ></textarea>
+          </div>
+        </div>
+        <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+          <button
+            @click="closeAddModal"
+            :style="cancelButtonStyle"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            ❌ 取消
+          </button>
+          <button
+            @click="saveTransaction"
+            :disabled="!isFormValid"
+            :style="getSubmitButtonStyle(isFormValid)"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            {{ editingTransaction ? '💾 保存' : '✅ 添加' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加/编辑模板弹窗 -->
+    <div v-if="showAddTemplateModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+      <div :style="modalCardStyle" class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl">
+        <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+          <h3 class="font-semibold text-xl" :style="goldTextGlow">{{ editingTemplate ? '✏️ 编辑尊贵模板' : '➕ 添加尊贵模板' }}</h3>
+          <button @click="closeAddTemplateModal" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <!-- 模板名称 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 模板名称</label>
+            <input
+              v-model="templateFormData.name"
+              type="text"
+              placeholder="例如：早餐、地铁"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            />
+          </div>
+
+          <!-- 类型切换 -->
+          <div class="flex space-x-3">
+            <button
+              @click="templateFormData.type = 'expense'"
+              :style="getTypeButtonStyle(templateFormData.type === 'expense', 'expense')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💸 支出
+            </button>
+            <button
+              @click="templateFormData.type = 'income'"
+              :style="getTypeButtonStyle(templateFormData.type === 'income', 'income')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💰 收入
+            </button>
+          </div>
+
+          <!-- 金额 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">💵 默认金额</label>
+            <input
+              v-model.number="templateFormData.amount"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="请输入默认金额"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 font-medium"
+            />
+          </div>
+
+          <!-- 账户 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">🏦 默认账户</label>
+            <select
+              v-model="templateFormData.accountId"
+              :style="luxurySelectStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            >
+              <option value="">请选择账户</option>
+              <option v-for="account in accounts" :key="account.id" :value="account.id">
+                {{ account.icon }} {{ account.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- 分类选择器 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">🏷️ 分类</label>
+            <div :style="luxuryInputStyle" class="rounded-xl overflow-hidden">
+              <div class="flex flex-wrap gap-2 p-3 border-b" :style="goldBorderStyle" v-if="templateSelectedCategoryPath.length > 0">
+                <button
+                  v-for="(catId, index) in templateSelectedCategoryPath"
+                  :key="catId"
+                  @click="selectTemplateCategoryLevel(index)"
+                  :style="categoryPathButtonStyle"
+                  class="px-3 py-1.5 text-sm rounded-lg font-medium transition-all duration-300"
+                >
+                  {{ getCategoryNameById(catId) }}
+                  <span v-if="index < templateSelectedCategoryPath.length - 1" class="ml-1 opacity-60">›</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-4 gap-2 p-3 max-h-48 overflow-y-auto">
+                <button
+                  v-for="category in templateCurrentCategoryOptions"
+                  :key="category.id"
+                  @click="selectTemplateCategory(category)"
+                  :style="getCategoryOptionStyle(isTemplateCategorySelected(category.id))"
+                  class="p-3 rounded-xl text-center transition-all duration-300"
+                >
+                  <div class="text-2xl">{{ getCategoryIcon([category.id]) }}</div>
+                  <div class="text-xs mt-1 font-medium" :style="softGoldText">{{ category.name }}</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 备注 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📝 备注</label>
+            <textarea
+              v-model="templateFormData.note"
+              placeholder="可选，添加备注信息"
+              rows="2"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 resize-none"
+            ></textarea>
+          </div>
+        </div>
+        <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+          <button
+            @click="closeAddTemplateModal"
+            :style="cancelButtonStyle"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            ❌ 取消
+          </button>
+          <button
+            @click="saveTemplate"
+            :disabled="!isTemplateFormValid"
+            :style="getSubmitButtonStyle(isTemplateFormValid)"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            {{ editingTemplate ? '💾 保存' : '✅ 添加' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加/编辑分类弹窗 -->
+    <div v-if="showAddCategoryModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+      <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+        <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+          <h3 class="font-semibold text-xl" :style="goldTextGlow">{{ editingCategory ? '✏️ 编辑分类' : (categoryParentId ? '➕ 添加子分类' : '➕ 添加一级分类') }}</h3>
+          <button @click="closeAddCategoryModal" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <!-- 分类名称 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 分类名称</label>
+            <input
+              v-model="categoryFormData.name"
+              type="text"
+              placeholder="请输入分类名称"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            />
+          </div>
+
+          <!-- 类型（仅一级分类可选择） -->
+          <div v-if="!categoryParentId && !editingCategory" class="flex space-x-3">
+            <button
+              @click="categoryFormData.type = 'expense'"
+              :style="getTypeButtonStyle(categoryFormData.type === 'expense', 'expense')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💸 支出分类
+            </button>
+            <button
+              @click="categoryFormData.type = 'income'"
+              :style="getTypeButtonStyle(categoryFormData.type === 'income', 'income')"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💰 收入分类
+            </button>
+          </div>
+        </div>
+        <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+          <button
+            @click="closeAddCategoryModal"
+            :style="cancelButtonStyle"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            ❌ 取消
+          </button>
+          <button
+            @click="saveCategory"
+            :disabled="!categoryFormData.name.trim()"
+            :style="getSubmitButtonStyle(!!categoryFormData.name.trim())"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            {{ editingCategory ? '💾 保存' : '✅ 添加' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加/编辑账户弹窗 -->
+    <div v-if="showAddAccountModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+      <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+        <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+          <h3 class="font-semibold text-xl" :style="goldTextGlow">{{ editingAccount ? '✏️ 编辑尊贵账户' : '➕ 添加尊贵账户' }}</h3>
+          <button @click="closeAddAccountModal" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <!-- 账户名称 -->
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 账户名称</label>
+            <input
+              v-model="accountFormData.name"
+              type="text"
+              placeholder="例如：现金、微信、银行卡"
+              :style="luxuryInputStyle"
+              class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+            />
+          </div>
+
+          <!-- 图标 -->
+          <div>
+            <label class="block text-sm font-medium mb-3" :style="softGoldText">🎨 图标</label>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="icon in accountIcons"
+                :key="icon"
+                @click="accountFormData.icon = icon"
+                :style="getIconButtonStyle(accountFormData.icon === icon)"
+                class="w-12 h-12 rounded-xl text-2xl flex items-center justify-center transition-all duration-300"
+              >
+                {{ icon }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 颜色 -->
+          <div>
+            <label class="block text-sm font-medium mb-3" :style="softGoldText">🌈 颜色</label>
+            <div class="flex flex-wrap gap-3">
+              <button
+                v-for="color in accountColors"
+                :key="color"
+                @click="accountFormData.color = color"
+                :style="getColorButtonStyle(accountFormData.color === color, color)"
+                class="w-10 h-10 rounded-full transition-all duration-300"
+              ></button>
+            </div>
+          </div>
+        </div>
+        <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+          <button
+            @click="closeAddAccountModal"
+            :style="cancelButtonStyle"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            ❌ 取消
+          </button>
+          <button
+            @click="saveAccount"
+            :disabled="!accountFormData.name.trim()"
+            :style="getSubmitButtonStyle(!!accountFormData.name.trim())"
+            class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+          >
+            {{ editingAccount ? '💾 保存' : '✅ 添加' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <Transition name="fade">
+      <div v-if="showToast" class="fixed top-24 left-1/2 transform -translate-x-1/2 z-50">
+        <div :style="toastStyle" class="px-8 py-4 rounded-xl shadow-2xl font-semibold">
+          ✨ {{ toastMessage }}
+        </div>
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, watch } from 'vue'
+import {
+  initDefaultData,
+  getTransactions,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction as deleteTransactionFromStorage,
+  getAccounts,
+  addAccount,
+  updateAccount,
+  deleteAccount as deleteAccountFromStorage,
+  getCategories,
+  findCategory,
+  addCategory,
+  updateCategory,
+  deleteCategory as deleteCategoryFromStorage,
+  getTemplates,
+  addTemplate,
+  updateTemplate,
+  deleteTemplate as deleteTemplateFromStorage,
+  useTemplate
+} from './utils/storage'
+import CategoryItem from './components/CategoryItem.vue'
+
+// 导航标签
+const tabs = [
+  { id: 'transactions', name: '📜 流水' },
+  { id: 'quick', name: '⚡ 快速' },
+  { id: 'templates', name: '📋 模板' },
+  { id: 'categories', name: '🏷️ 分类' }
+]
+const activeTab = ref('transactions')
+
+// 数据
+const transactions = ref([])
+const accounts = ref([])
+const categories = ref([])
+const templates = ref([])
+
+// 弹窗状态
+const showAddModal = ref(false)
+const showAddTemplateModal = ref(false)
+const showAddCategoryModal = ref(false)
+const showAddAccountModal = ref(false)
+
+// 编辑状态
+const editingTransaction = ref(null)
+const editingTemplate = ref(null)
+const editingCategory = ref(null)
+const editingAccount = ref(null)
+
+// Toast提示
+const showToast = ref(false)
+const toastMessage = ref('')
+
+// 分类选择器状态
+const selectedCategoryPath = ref([])
+const templateSelectedCategoryPath = ref([])
+const categoryParentId = ref(null)
+
+// 表单数据
+const formData = ref({
+  type: 'expense',
+  amount: 0,
+  date: new Date().toISOString().split('T')[0],
+  accountId: '',
+  categoryPath: [],
+  note: ''
+})
+
+const templateFormData = ref({
+  name: '',
+  type: 'expense',
+  amount: 0,
+  accountId: '',
+  categoryPath: [],
+  note: ''
+})
+
+const categoryFormData = ref({
+  name: '',
+  type: 'expense'
+})
+
+const accountFormData = ref({
+  name: '',
+  icon: '💳',
+  color: '#FFD700'
+})
+
+// 账户图标和颜色选项 - 土豪配色
+const accountIcons = ['💎', '👑', '💰', '💳', '🏦', '💵', '💬', '📱', '🎁', '🛍️']
+const accountColors = [
+  '#FFD700', '#FFA500', '#FF6B6B', '#C9A227', 
+  '#B8860B', '#8B4513', '#2F4F4F', '#4169E1',
+  '#9932CC', '#FF1493', '#00CED1', '#32CD32'
+]
+
+// ==================== 奢华样式对象 ====================
+
+// 全局背景 - 深色奢华背景
+const globalBackground = {
+  background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%)',
+  minHeight: '100vh'
+}
+
+// 头部样式 - 金色渐变
+const luxuryHeaderStyle = {
+  background: 'linear-gradient(135deg, #2d1810 0%, #4a2c1a 30%, #6b4423 50%, #8b5a2b 70%, #a67c52 100%)',
+  padding: '2rem 1rem',
+  position: 'relative',
+  overflow: 'hidden',
+  borderBottom: '1px solid rgba(255, 215, 0, 0.3)',
+  boxShadow: '0 4px 30px rgba(255, 215, 0, 0.1), inset 0 -2px 20px rgba(0,0,0,0.3)'
+}
+
+// 金色发光文字
+const goldTextGlow = {
+  color: '#FFD700',
+  textShadow: '0 0 10px rgba(255, 215, 0, 0.5), 0 0 20px rgba(255, 215, 0, 0.3), 0 0 30px rgba(255, 215, 0, 0.1)'
+}
+
+// 柔和金色文字
+const softGoldText = {
+  color: '#E8D5B7'
+}
+
+// 导航栏样式
+const luxuryNavStyle = {
+  background: 'linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)',
+  borderBottom: '1px solid rgba(255, 215, 0, 0.2)',
+  boxShadow: '0 2px 20px rgba(0,0,0,0.3)'
+}
+
+// 玻璃拟态卡片
+const glassCardStyle = {
+  background: 'rgba(26, 26, 46, 0.8)',
+  backdropFilter: 'blur(20px)',
+  WebkitBackdropFilter: 'blur(20px)',
+  border: '1px solid rgba(255, 215, 0, 0.2)',
+  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 215, 0, 0.1)'
+}
+
+// 金色边框样式
+const goldBorderStyle = {
+  borderColor: 'rgba(255, 215, 0, 0.15)'
+}
+
+// 金色分割线
+const goldDivideStyle = {
+  borderColor: 'rgba(255, 215, 0, 0.1)'
+}
+
+// 奢华按钮样式
+const luxuryButtonStyle = {
+  background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%)',
+  color: '#1a1a2e',
+  border: '1px solid rgba(255, 255, 255, 0.2)',
+  boxShadow: '0 4px 20px rgba(255, 215, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+}
+
+// 小型奢华按钮
+const smallLuxuryButtonStyle = {
+  background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
+  color: '#1a1a2e',
+  border: '1px solid rgba(255, 215, 0, 0.3)',
+  boxShadow: '0 2px 10px rgba(255, 215, 0, 0.3)'
+}
+
+// 迷你金色按钮
+const miniGoldButtonStyle = {
+  background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(255, 165, 0, 0.2) 100%)',
+  color: '#FFD700',
+  border: '1px solid rgba(255, 215, 0, 0.3)'
+}
+
+// 交易悬停样式
+const transactionHoverStyle = {
+  background: 'rgba(255, 215, 0, 0.02)'
+}
+
+// 模板卡片样式
+const templateCardStyle = {
+  background: 'rgba(255, 215, 0, 0.03)',
+  border: '1px solid rgba(255, 215, 0, 0.1)',
+  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+}
+
+// 危险文字样式
+const dangerTextStyle = {
+  color: '#FF6B6B'
+}
+
+// 支出发光文字
+const expenseGlowText = {
+  color: '#FF6B6B',
+  textShadow: '0 0 10px rgba(255, 107, 107, 0.5)'
+}
+
+// 收入发光文字
+const incomeGlowText = {
+  color: '#4CAF50',
+  textShadow: '0 0 10px rgba(76, 175, 80, 0.5)'
+}
+
+// 模态框背景
+const modalBackdropStyle = {
+  background: 'rgba(0, 0, 0, 0.7)',
+  backdropFilter: 'blur(5px)',
+  WebkitBackdropFilter: 'blur(5px)'
+}
+
+// 模态框卡片
+const modalCardStyle = {
+  background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+  border: '1px solid rgba(255, 215, 0, 0.3)',
+  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 215, 0, 0.1)'
+}
+
+// 奢华输入框
+const luxuryInputStyle = {
+  background: 'rgba(0, 0, 0, 0.3)',
+  color: '#E8D5B7',
+  border: '1px solid rgba(255, 215, 0, 0.2)',
+  boxShadow: 'inset 0 2px 10px rgba(0, 0, 0, 0.3)'
+}
+
+// 奢华选择框
+const luxurySelectStyle = {
+  background: 'rgba(0, 0, 0, 0.3)',
+  color: '#E8D5B7',
+  border: '1px solid rgba(255, 215, 0, 0.2)'
+}
+
+// 分类路径按钮
+const categoryPathButtonStyle = {
+  background: 'rgba(255, 215, 0, 0.1)',
+  color: '#FFD700',
+  border: '1px solid rgba(255, 215, 0, 0.3)'
+}
+
+// 取消按钮
+const cancelButtonStyle = {
+  background: 'rgba(255, 255, 255, 0.05)',
+  color: '#E8D5B7',
+  border: '1px solid rgba(255, 255, 255, 0.1)'
+}
+
+// Toast样式
+const toastStyle = {
+  background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.9) 0%, rgba(255, 165, 0, 0.9) 100%)',
+  color: '#1a1a2e',
+  boxShadow: '0 4px 30px rgba(255, 215, 0, 0.5)'
+}
+
+// 方法 - 获取样式
+function getTabStyle(isActive) {
+  if (isActive) {
+    return {
+      color: '#FFD700',
+      background: 'rgba(255, 215, 0, 0.05)',
+      textShadow: '0 0 10px rgba(255, 215, 0, 0.3)'
+    }
+  }
+  return {
+    color: 'rgba(232, 213, 183, 0.6)',
+    background: 'transparent'
+  }
+}
+
+function getCategoryIconStyle(type) {
+  if (type === 'expense') {
+    return {
+      background: 'linear-gradient(135deg, rgba(255, 107, 107, 0.2) 0%, rgba(255, 107, 107, 0.1) 100%)',
+      border: '1px solid rgba(255, 107, 107, 0.3)',
+      boxShadow: '0 2px 10px rgba(255, 107, 107, 0.2)'
+    }
+  }
+  return {
+    background: 'linear-gradient(135deg, rgba(76, 175, 80, 0.2) 0%, rgba(76, 175, 80, 0.1) 100%)',
+    border: '1px solid rgba(76, 175, 80, 0.3)',
+    boxShadow: '0 2px 10px rgba(76, 175, 80, 0.2)'
+  }
+}
+
+function getAmountStyle(type) {
+  if (type === 'expense') {
+    return {
+      color: '#FF6B6B',
+      textShadow: '0 0 8px rgba(255, 107, 107, 0.4)'
+    }
+  }
+  return {
+    color: '#4CAF50',
+    textShadow: '0 0 8px rgba(76, 175, 80, 0.4)'
+  }
+}
+
+function getQuickTemplateStyle(type) {
+  if (type === 'expense') {
+    return {
+      background: 'rgba(255, 107, 107, 0.05)',
+      border: '1px solid rgba(255, 107, 107, 0.2)',
+      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+    }
+  }
+  return {
+    background: 'rgba(76, 175, 80, 0.05)',
+    border: '1px solid rgba(76, 175, 80, 0.2)',
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+  }
+}
+
+function getAccountCardStyle(color) {
+  return {
+    background: `linear-gradient(135deg, ${color}15 0%, ${color}08 100%)`,
+    border: `1px solid ${color}30`,
+    boxShadow: `inset 0 1px 0 ${color}15`
+  }
+}
+
+function getAccountIconStyle(color) {
+  return {
+    background: `linear-gradient(135deg, ${color}30 0%, ${color}15 100%)`,
+    border: `1px solid ${color}50`,
+    boxShadow: `0 2px 10px ${color}20`
+  }
+}
+
+function getTypeButtonStyle(isActive, type) {
+  if (isActive) {
+    if (type === 'expense') {
+      return {
+        background: 'linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%)',
+        color: 'white',
+        boxShadow: '0 4px 20px rgba(255, 107, 107, 0.4)',
+        border: '1px solid rgba(255, 255, 255, 0.2)'
+      }
+    }
+    return {
+      background: 'linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%)',
+      color: 'white',
+      boxShadow: '0 4px 20px rgba(76, 175, 80, 0.4)',
+      border: '1px solid rgba(255, 255, 255, 0.2)'
+    }
+  }
+  return {
+    background: 'rgba(255, 255, 255, 0.05)',
+    color: 'rgba(232, 213, 183, 0.7)',
+    border: '1px solid rgba(255, 255, 255, 0.1)'
+  }
+}
+
+function getCategoryOptionStyle(isSelected) {
+  if (isSelected) {
+    return {
+      background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.3) 0%, rgba(255, 215, 0, 0.15) 100%)',
+      border: '1px solid rgba(255, 215, 0, 0.5)',
+      boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)'
+    }
+  }
+  return {
+    background: 'rgba(255, 255, 255, 0.03)',
+    border: '1px solid rgba(255, 215, 0, 0.1)'
+  }
+}
+
+function getSubmitButtonStyle(isEnabled) {
+  if (isEnabled) {
+    return {
+      background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
+      color: '#1a1a2e',
+      boxShadow: '0 4px 20px rgba(255, 215, 0, 0.4)',
+      border: '1px solid rgba(255, 255, 255, 0.2)',
+      cursor: 'pointer'
+    }
+  }
+  return {
+    background: 'rgba(255, 255, 255, 0.1)',
+    color: 'rgba(232, 213, 183, 0.4)',
+    border: '1px solid rgba(255, 255, 255, 0.05)',
+    cursor: 'not-allowed'
+  }
+}
+
+function getIconButtonStyle(isSelected) {
+  if (isSelected) {
+    return {
+      background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.3) 0%, rgba(255, 215, 0, 0.15) 100%)',
+      border: '2px solid rgba(255, 215, 0, 0.6)',
+      boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
+      transform: 'scale(1.1)'
+    }
+  }
+  return {
+    background: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 215, 0, 0.15)'
+  }
+}
+
+function getColorButtonStyle(isSelected, color) {
+  if (isSelected) {
+    return {
+      background: color,
+      boxShadow: `0 0 0 3px rgba(255, 215, 0, 0.3), 0 0 15px ${color}80`,
+      transform: 'scale(1.15)',
+      border: '2px solid rgba(255, 255, 255, 0.5)'
+    }
+  }
+  return {
+    background: color,
+    boxShadow: 'none',
+    opacity: 0.7
+  }
+}
+
+// 计算属性
+const expenseCategories = computed(() => {
+  return categories.value.filter(cat => cat.type === 'expense')
+})
+
+const incomeCategories = computed(() => {
+  return categories.value.filter(cat => cat.type === 'income')
+})
+
+const totalAssets = computed(() => {
+  return monthlyIncome.value - monthlyExpense.value + 9999999 // 模拟土豪资产
+})
+
+const monthlyExpense = computed(() => {
+  const now = new Date()
+  const currentMonth = now.getMonth()
+  const currentYear = now.getFullYear()
+  
+  return transactions.value
+    .filter(t => {
+      const date = new Date(t.date)
+      return t.type === 'expense' && 
+             date.getMonth() === currentMonth && 
+             date.getFullYear() === currentYear
+    })
+    .reduce((sum, t) => sum + t.amount, 0)
+})
+
+const monthlyIncome = computed(() => {
+  const now = new Date()
+  const currentMonth = now.getMonth()
+  const currentYear = now.getFullYear()
+  
+  return transactions.value
+    .filter(t => {
+      const date = new Date(t.date)
+      return t.type === 'income' && 
+             date.getMonth() === currentMonth && 
+             date.getFullYear() === currentYear
+    })
+    .reduce((sum, t) => sum + t.amount, 0)
+})
+
+const recentTransactions = computed(() => {
+  return transactions.value.slice(0, 10)
+})
+
+const isFormValid = computed(() => {
+  return formData.value.amount > 0 && 
+         formData.value.accountId && 
+         formData.value.categoryPath.length > 0
+})
+
+const isTemplateFormValid = computed(() => {
+  return templateFormData.value.name.trim() && 
+         templateFormData.value.accountId && 
+         templateFormData.value.categoryPath.length > 0
+})
+
+// 分类选择器计算属性
+const currentCategoryOptions = computed(() => {
+  if (selectedCategoryPath.value.length === 0) {
+    const rootCategories = formData.value.type === 'expense' ? expenseCategories.value : incomeCategories.value
+    return rootCategories
+  }
+  
+  const lastCatId = selectedCategoryPath.value[selectedCategoryPath.value.length - 1]
+  const category = findCategoryInTree(categories.value, lastCatId)
+  return category?.children || []
+})
+
+const templateCurrentCategoryOptions = computed(() => {
+  if (templateSelectedCategoryPath.value.length === 0) {
+    const rootCategories = templateFormData.value.type === 'expense' ? expenseCategories.value : incomeCategories.value
+    return rootCategories
+  }
+  
+  const lastCatId = templateSelectedCategoryPath.value[templateSelectedCategoryPath.value.length - 1]
+  const category = findCategoryInTree(categories.value, lastCatId)
+  return category?.children || []
+})
+
+// 辅助函数
+function findCategoryInTree(categories, id) {
+  for (const cat of categories) {
+    if (cat.id === id) return cat
+    if (cat.children && cat.children.length > 0) {
+      const found = findCategoryInTree(cat.children, id)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+function getCategoryIcon(categoryPath) {
+  if (!categoryPath || categoryPath.length === 0) return '📝'
+  const categoryId = categoryPath[categoryPath.length - 1]
+  const category = findCategoryInTree(categories.value, categoryId)
+  if (category) {
+    if (category.type === 'expense') {
+      const expenseIcons = {
+        'food': '🍔',
+        'breakfast': '🍳',
+        'lunch': '🍱',
+        'dinner': '🍲',
+        'snack': '🍪',
+        'transport': '🚗',
+        'bus': '🚌',
+        'subway': '🚇',
+        'taxi': '🚕',
+        'fuel': '⛽',
+        'shopping': '🛍️',
+        'clothes': '👕',
+        'electronics': '📱',
+        'daily': '🧴',
+        'entertainment': '🎮',
+        'movie': '🎬',
+        'game': '🎲',
+        'ktv': '🎤',
+        'reward': '🎁',
+        'tip': '💵',
+        'gift': '🎀',
+        'housing': '🏠',
+        'rent': '🏘️',
+        'utilities': '💡',
+        'medical': '💊',
+        'medicine': '💉',
+        'hospital': '🏥',
+        'education': '📚',
+        'book': '📖',
+        'course': '🎓'
+      }
+      return expenseIcons[category.id] || '💸'
+    } else {
+      const incomeIcons = {
+        'salary': '💰',
+        'bonus': '🎊',
+        'investment': '📈',
+        'stock': '📊',
+        'fund': '💹',
+        'other_income': '💵'
+      }
+      return incomeIcons[category.id] || '💵'
+    }
+  }
+  return '📝'
+}
+
+function getCategoryName(categoryPath) {
+  if (!categoryPath || categoryPath.length === 0) return '未分类'
+  const names = categoryPath.map(id => {
+    const cat = findCategoryInTree(categories.value, id)
+    return cat ? cat.name : id
+  })
+  return names.join(' - ')
+}
+
+function getCategoryNameById(id) {
+  const cat = findCategoryInTree(categories.value, id)
+  return cat ? cat.name : id
+}
+
+function getAccountName(accountId) {
+  const account = accounts.value.find(a => a.id === accountId)
+  return account ? account.name : '未知账户'
+}
+
+function isCategorySelected(categoryId) {
+  return selectedCategoryPath.value.includes(categoryId)
+}
+
+function isTemplateCategorySelected(categoryId) {
+  return templateSelectedCategoryPath.value.includes(categoryId)
+}
+
+function selectCategory(category) {
+  const currentLevel = selectedCategoryPath.value.length
+  
+  if (category.children && category.children.length > 0) {
+    selectedCategoryPath.value = [...selectedCategoryPath.value.slice(0, currentLevel), category.id]
+    formData.value.categoryPath = [...selectedCategoryPath.value]
+  } else {
+    selectedCategoryPath.value = [...selectedCategoryPath.value.slice(0, currentLevel), category.id]
+    formData.value.categoryPath = [...selectedCategoryPath.value]
+  }
+}
+
+function selectCategoryLevel(level) {
+  selectedCategoryPath.value = selectedCategoryPath.value.slice(0, level + 1)
+  formData.value.categoryPath = [...selectedCategoryPath.value]
+}
+
+function selectTemplateCategory(category) {
+  const currentLevel = templateSelectedCategoryPath.value.length
+  
+  if (category.children && category.children.length > 0) {
+    templateSelectedCategoryPath.value = [...templateSelectedCategoryPath.value.slice(0, currentLevel), category.id]
+    templateFormData.value.categoryPath = [...templateSelectedCategoryPath.value]
+  } else {
+    templateSelectedCategoryPath.value = [...templateSelectedCategoryPath.value.slice(0, currentLevel), category.id]
+    templateFormData.value.categoryPath = [...templateSelectedCategoryPath.value]
+  }
+}
+
+function selectTemplateCategoryLevel(level) {
+  templateSelectedCategoryPath.value = templateSelectedCategoryPath.value.slice(0, level + 1)
+  templateFormData.value.categoryPath = [...templateSelectedCategoryPath.value]
+}
+
+// 方法
+function loadData() {
+  transactions.value = getTransactions()
+  accounts.value = getAccounts()
+  categories.value = getCategories()
+  templates.value = getTemplates()
+}
+
+function showToastMessage(message) {
+  toastMessage.value = message
+  showToast.value = true
+  setTimeout(() => {
+    showToast.value = false
+  }, 2000)
+}
+
+// 记录相关
+function editTransaction(transaction) {
+  editingTransaction.value = { ...transaction }
+  formData.value = {
+    type: transaction.type,
+    amount: transaction.amount,
+    date: transaction.date,
+    accountId: transaction.accountId,
+    categoryPath: [...transaction.categoryPath],
+    note: transaction.note || ''
+  }
+  selectedCategoryPath.value = [...transaction.categoryPath]
+  showAddModal.value = true
+}
+
+function saveTransaction() {
+  if (!isFormValid.value) return
+  
+  if (editingTransaction.value) {
+    updateTransaction(editingTransaction.value.id, formData.value)
+    showToastMessage('记录已更新')
+  } else {
+    addTransaction(formData.value)
+    showToastMessage('记录已添加')
+  }
+  
+  loadData()
+  closeAddModal()
+}
+
+function closeAddModal() {
+  showAddModal.value = false
+  editingTransaction.value = null
+  formData.value = {
+    type: 'expense',
+    amount: 0,
+    date: new Date().toISOString().split('T')[0],
+    accountId: '',
+    categoryPath: [],
+    note: ''
+  }
+  selectedCategoryPath.value = []
+}
+
+function deleteTransaction(id) {
+  if (confirm('确定要删除这条记录吗？')) {
+    deleteTransactionFromStorage(id)
+    loadData()
+    showToastMessage('记录已删除')
+  }
+}
+
+// 快速记账
+function quickAdd(template) {
+  useTemplate(template.id)
+  loadData()
+  showToastMessage(`已记账：${template.name}`)
+}
+
+// 模板相关
+function editTemplate(template) {
+  editingTemplate.value = { ...template }
+  templateFormData.value = {
+    name: template.name,
+    type: template.type,
+    amount: template.amount,
+    accountId: template.accountId,
+    categoryPath: [...template.categoryPath],
+    note: template.note || ''
+  }
+  templateSelectedCategoryPath.value = [...template.categoryPath]
+  showAddTemplateModal.value = true
+}
+
+function saveTemplate() {
+  if (!isTemplateFormValid.value) return
+  
+  if (editingTemplate.value) {
+    updateTemplate(editingTemplate.value.id, templateFormData.value)
+    showToastMessage('模板已更新')
+  } else {
+    addTemplate(templateFormData.value)
+    showToastMessage('模板已添加')
+  }
+  
+  loadData()
+  closeAddTemplateModal()
+}
+
+function closeAddTemplateModal() {
+  showAddTemplateModal.value = false
+  editingTemplate.value = null
+  templateFormData.value = {
+    name: '',
+    type: 'expense',
+    amount: 0,
+    accountId: '',
+    categoryPath: [],
+    note: ''
+  }
+  templateSelectedCategoryPath.value = []
+}
+
+function deleteTemplate(id) {
+  if (confirm('确定要删除这个模板吗？')) {
+    deleteTemplateFromStorage(id)
+    loadData()
+    showToastMessage('模板已删除')
+  }
+}
+
+// 分类相关
+function addChildCategory(parentId) {
+  categoryParentId.value = parentId
+  editingCategory.value = null
+  categoryFormData.value = {
+    name: '',
+    type: ''
+  }
+  showAddCategoryModal.value = true
+}
+
+function editCategory(category) {
+  editingCategory.value = { ...category }
+  categoryFormData.value = {
+    name: category.name,
+    type: category.type
+  }
+  showAddCategoryModal.value = true
+}
+
+function saveCategory() {
+  if (!categoryFormData.value.name.trim()) return
+  
+  if (editingCategory.value) {
+    updateCategory(editingCategory.value.id, { name: categoryFormData.value.name })
+    showToastMessage('分类已更新')
+  } else {
+    const parentCategory = categoryParentId.value ? findCategoryInTree(categories.value, categoryParentId.value) : null
+    const type = parentCategory ? parentCategory.type : categoryFormData.value.type
+    
+    addCategory(categoryParentId.value, {
+      name: categoryFormData.value.name,
+      type: type
+    })
+    showToastMessage('分类已添加')
+  }
+  
+  loadData()
+  closeAddCategoryModal()
+}
+
+function closeAddCategoryModal() {
+  showAddCategoryModal.value = false
+  editingCategory.value = null
+  categoryParentId.value = null
+  categoryFormData.value = {
+    name: '',
+    type: 'expense'
+  }
+}
+
+function deleteCategory(category) {
+  if (confirm(`确定要删除分类"${category.name}"吗？子分类也会被删除。`)) {
+    deleteCategoryFromStorage(category.id)
+    loadData()
+    showToastMessage('分类已删除')
+  }
+}
+
+// 账户相关
+function editAccount(account) {
+  editingAccount.value = { ...account }
+  accountFormData.value = {
+    name: account.name,
+    icon: account.icon,
+    color: account.color
+  }
+  showAddAccountModal.value = true
+}
+
+function saveAccount() {
+  if (!accountFormData.value.name.trim()) return
+  
+  if (editingAccount.value) {
+    updateAccount(editingAccount.value.id, accountFormData.value)
+    showToastMessage('账户已更新')
+  } else {
+    addAccount(accountFormData.value)
+    showToastMessage('账户已添加')
+  }
+  
+  loadData()
+  closeAddAccountModal()
+}
+
+function closeAddAccountModal() {
+  showAddAccountModal.value = false
+  editingAccount.value = null
+  accountFormData.value = {
+    name: '',
+    icon: '💳',
+    color: '#FFD700'
+  }
+}
+
+function deleteAccount(id) {
+  if (confirm('确定要删除这个账户吗？')) {
+    deleteAccountFromStorage(id)
+    loadData()
+    showToastMessage('账户已删除')
+  }
+}
+
+// 监听类型变化，重置分类选择
+watch(() => formData.value.type, () => {
+  selectedCategoryPath.value = []
+  formData.value.categoryPath = []
+})
+
+watch(() => templateFormData.value.type, () => {
+  templateSelectedCategoryPath.value = []
+  templateFormData.value.categoryPath = []
+})
+
+// 生命周期
+onMounted(() => {
+  initDefaultData()
+  loadData()
+})
+</script>
