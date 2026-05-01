@@ -7,7 +7,7 @@
           尊贵记账
         </h1>
         <p class="text-sm opacity-70" :style="softGoldText">
-          千亿财富守护者 · 请验证身份
+          千亿财富守护者 · 家庭共享记账
         </p>
       </div>
 
@@ -16,85 +16,172 @@
           <div class="text-center mb-6">
             <div class="text-4xl mb-2">🔐</div>
             <p class="text-sm opacity-60" :style="softGoldText">
-              请输入密码以解锁您的财富
+              {{ showRegister ? '创建您的尊贵账户' : '请登录以解锁您的财富' }}
             </p>
           </div>
 
           <div class="space-y-4">
-            <div class="grid grid-cols-3 gap-2">
-              <div
-                v-for="(digit, index) in 8"
-                :key="index"
-                class="h-12 rounded-lg flex items-center justify-center"
-                :style="getPasswordBoxStyle(index)"
-              >
-                <span v-if="enteredPassword[index]" class="text-2xl" :style="goldTextGlow">●</span>
+            <div v-if="showRegister" class="space-y-3">
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">👤 用户名</label>
+                <input
+                  v-model="registerForm.username"
+                  type="text"
+                  placeholder="请输入用户名"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 显示名称</label>
+                <input
+                  v-model="registerForm.displayName"
+                  type="text"
+                  placeholder="例如：爸爸、妈妈、儿子"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">🔑 密码（最多8位）</label>
+                <input
+                  v-model="registerForm.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
+                  maxlength="8"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">🔐 确认密码</label>
+                <input
+                  v-model="registerForm.confirmPassword"
+                  type="password"
+                  placeholder="请再次输入密码"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
+                  maxlength="8"
+                />
+              </div>
+              <div class="flex items-center space-x-2">
+                <button
+                  @click="hasInviteCode = !hasInviteCode"
+                  :style="miniGoldButtonStyle"
+                  class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                >
+                  {{ hasInviteCode ? '❌ 取消使用邀请码' : '✉️ 有邀请码？' }}
+                </button>
+              </div>
+              <div v-if="hasInviteCode">
+                <input
+                  v-model="inviteCode"
+                  type="text"
+                  placeholder="请输入6位邀请码"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300 text-center tracking-widest"
+                  maxlength="6"
+                />
               </div>
             </div>
 
-            <div v-if="errorMessage" class="text-center py-2 rounded-lg" :style="errorBoxStyle">
-              <p class="text-sm">{{ errorMessage }}</p>
-            </div>
+            <div v-else class="space-y-3">
+              <div>
+                <label class="block text-sm font-medium mb-2" :style="softGoldText">👤 用户名</label>
+                <input
+                  v-model="loginForm.username"
+                  type="text"
+                  placeholder="请输入用户名（首次使用直接输入）"
+                  :style="luxuryInputStyle"
+                  class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
+                />
+              </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-6">
-              <button
-                v-for="num in 9"
-                :key="num"
-                @click="inputPassword(num.toString())"
-                :style="numberButtonStyle"
-                class="h-14 rounded-xl font-bold text-xl transition-all duration-200 active:scale-95"
-              >
-                {{ num }}
-              </button>
-            </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div
+                  v-for="(digit, index) in 8"
+                  :key="index"
+                  class="h-12 rounded-lg flex items-center justify-center"
+                  :style="getPasswordBoxStyle(index)"
+                >
+                  <span v-if="loginForm.password[index]" class="text-2xl" :style="goldTextGlow">●</span>
+                </div>
+              </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-2">
-              <button
-                @click="clearPassword"
-                :style="actionButtonStyle"
-                class="h-14 rounded-xl font-semibold transition-all duration-200 active:scale-95"
-              >
-                清空
-              </button>
-              <button
-                @click="inputPassword('0')"
-                :style="numberButtonStyle"
-                class="h-14 rounded-xl font-bold text-xl transition-all duration-200 active:scale-95"
-              >
-                0
-              </button>
-              <button
-                @click="deleteLastDigit"
-                :style="actionButtonStyle"
-                class="h-14 rounded-xl font-semibold transition-all duration-200 active:scale-95"
-              >
-                ← 删除
-              </button>
+              <div v-if="errorMessage" class="text-center py-2 rounded-lg" :style="errorBoxStyle">
+                <p class="text-sm">{{ errorMessage }}</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 mt-4">
+                <button
+                  v-for="num in 9"
+                  :key="num"
+                  @click="inputPassword(num.toString())"
+                  :style="numberButtonStyle"
+                  class="h-14 rounded-xl font-bold text-xl transition-all duration-200 active:scale-95"
+                >
+                  {{ num }}
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 mt-2">
+                <button
+                  @click="clearPassword"
+                  :style="actionButtonStyle"
+                  class="h-14 rounded-xl font-semibold transition-all duration-200 active:scale-95"
+                >
+                  清空
+                </button>
+                <button
+                  @click="inputPassword('0')"
+                  :style="numberButtonStyle"
+                  class="h-14 rounded-xl font-bold text-xl transition-all duration-200 active:scale-95"
+                >
+                  0
+                </button>
+                <button
+                  @click="deleteLastDigit"
+                  :style="actionButtonStyle"
+                  class="h-14 rounded-xl font-semibold transition-all duration-200 active:scale-95"
+                >
+                  ← 删除
+                </button>
+              </div>
             </div>
 
             <div class="mt-4">
               <button
-                @click="attemptLogin"
-                :disabled="enteredPassword.length < 4 || isLoading"
-                :style="getLoginButtonStyle"
+                @click="handleSubmit"
+                :disabled="isSubmitDisabled || isLoading"
+                :style="getSubmitButtonStyle"
                 class="w-full h-14 rounded-xl font-bold text-lg transition-all duration-300 active:scale-95"
               >
-                {{ isLoading ? '🔐 验证中...' : '🔓 解锁财富' }}
+                {{ isLoading ? '🔐 处理中...' : (showRegister ? '✨ 创建账户' : '🔓 解锁财富') }}
               </button>
             </div>
 
-            <div v-if="showChangePassword" class="mt-6 pt-4 border-t" :style="goldBorderStyle">
+            <div class="flex justify-center mt-4 space-x-4">
+              <button
+                @click="toggleMode"
+                class="text-sm opacity-60 hover:opacity-100 transition-opacity"
+                :style="softGoldText"
+              >
+                {{ showRegister ? '← 已有账户？去登录' : '📝 注册新账户' }}
+              </button>
+            </div>
+
+            <div v-if="!showRegister && showChangePassword" class="mt-6 pt-4 border-t" :style="goldBorderStyle">
               <h3 class="text-center font-semibold mb-4" :style="goldTextGlow">🔑 修改密码</h3>
               <div class="space-y-3">
                 <input
-                  v-model="oldPassword"
+                  v-model="changePasswordForm.oldPassword"
                   type="password"
                   placeholder="原密码"
                   :style="luxuryInputStyle"
                   class="w-full p-3 rounded-xl focus:outline-none transition-all duration-300"
                 />
                 <input
-                  v-model="newPassword"
+                  v-model="changePasswordForm.newPassword"
                   type="password"
                   placeholder="新密码（最多8位）"
                   :style="luxuryInputStyle"
@@ -102,7 +189,7 @@
                   maxlength="8"
                 />
                 <input
-                  v-model="confirmPassword"
+                  v-model="changePasswordForm.confirmPassword"
                   type="password"
                   placeholder="确认新密码"
                   :style="luxuryInputStyle"
@@ -128,7 +215,7 @@
               </div>
             </div>
 
-            <div v-else class="flex justify-center mt-4">
+            <div v-if="!showRegister && !showChangePassword" class="flex justify-center">
               <button
                 @click="showChangePassword = true"
                 class="text-sm opacity-60 hover:opacity-100 transition-opacity"
@@ -146,7 +233,7 @@
 
       <div class="text-center mt-6">
         <p class="text-xs opacity-40" :style="softGoldText">
-          默认密码: 88888888 · VIP账户已激活
+          默认密码: 88888888 · 家庭共享记账
         </p>
       </div>
     </div>
@@ -155,18 +242,44 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { login, changePassword, initDatabase, DEFAULT_PASSWORD } from '../utils/database'
+import { 
+  login, 
+  loginUser,
+  registerUser,
+  joinFamily,
+  changePassword, 
+  initDatabase, 
+  DEFAULT_PASSWORD,
+  getCurrentUser,
+  isLoggedIn
+} from '../utils/database'
 
 const emit = defineEmits(['loginSuccess'])
 
-const enteredPassword = ref('')
+const showRegister = ref(false)
+const hasInviteCode = ref(false)
+const inviteCode = ref('')
 const errorMessage = ref('')
 const isLoading = ref(false)
 
+const loginForm = ref({
+  username: '',
+  password: ''
+})
+
+const registerForm = ref({
+  username: '',
+  displayName: '',
+  password: '',
+  confirmPassword: ''
+})
+
 const showChangePassword = ref(false)
-const oldPassword = ref('')
-const newPassword = ref('')
-const confirmPassword = ref('')
+const changePasswordForm = ref({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
 
 const globalBackground = {
   background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%)',
@@ -233,6 +346,12 @@ const errorBoxStyle = {
   border: '1px solid rgba(255, 107, 107, 0.3)'
 }
 
+const miniGoldButtonStyle = {
+  background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(255, 165, 0, 0.2) 100%)',
+  color: '#FFD700',
+  border: '1px solid rgba(255, 215, 0, 0.3)'
+}
+
 const activePasswordBoxStyle = {
   background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(255, 165, 0, 0.1) 100%)',
   border: '2px solid rgba(255, 215, 0, 0.5)',
@@ -245,20 +364,50 @@ const emptyPasswordBoxStyle = {
 }
 
 function getPasswordBoxStyle(index) {
-  if (enteredPassword.value[index]) {
+  if (loginForm.value.password[index]) {
     return activePasswordBoxStyle
   }
   return emptyPasswordBoxStyle
 }
 
 function inputPassword(digit) {
-  if (enteredPassword.value.length >= 8) return
-  enteredPassword.value += digit
+  if (loginForm.value.password.length >= 8) return
+  loginForm.value.password += digit
   errorMessage.value = ''
 }
 
-const getLoginButtonStyle = computed(() => {
-  if (enteredPassword.value.length >= 4 && !isLoading.value) {
+function deleteLastDigit() {
+  if (loginForm.value.password.length > 0) {
+    loginForm.value.password = loginForm.value.password.slice(0, -1)
+    errorMessage.value = ''
+  }
+}
+
+function clearPassword() {
+  loginForm.value.password = ''
+  errorMessage.value = ''
+}
+
+function toggleMode() {
+  showRegister.value = !showRegister.value
+  errorMessage.value = ''
+  hasInviteCode.value = false
+  inviteCode.value = ''
+  clearPassword()
+}
+
+const isSubmitDisabled = computed(() => {
+  if (showRegister.value) {
+    return !registerForm.value.username || 
+           !registerForm.value.displayName ||
+           !registerForm.value.password ||
+           !registerForm.value.confirmPassword
+  }
+  return !loginForm.value.username || loginForm.value.password.length < 4
+})
+
+const getSubmitButtonStyle = computed(() => {
+  if (!isSubmitDisabled.value && !isLoading.value) {
     return {
       background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%)',
       color: '#1a1a2e',
@@ -275,31 +424,17 @@ const getLoginButtonStyle = computed(() => {
   }
 })
 
-function deleteLastDigit() {
-  if (enteredPassword.value.length > 0) {
-    enteredPassword.value = enteredPassword.value.slice(0, -1)
-    errorMessage.value = ''
-  }
-}
-
-function clearPassword() {
-  enteredPassword.value = ''
-  errorMessage.value = ''
-}
-
-async function attemptLogin() {
+async function handleSubmit() {
   isLoading.value = true
   errorMessage.value = ''
   
   try {
     await initDatabase()
-    const result = login('tycoon', enteredPassword.value)
     
-    if (result.success) {
-      emit('loginSuccess')
+    if (showRegister.value) {
+      await handleRegister()
     } else {
-      errorMessage.value = '密码错误，请重试'
-      setTimeout(clearPassword, 500)
+      await handleLogin()
     }
   } catch (e) {
     errorMessage.value = '系统错误，请刷新重试'
@@ -309,36 +444,90 @@ async function attemptLogin() {
   }
 }
 
+async function handleLogin() {
+  let result = loginUser(loginForm.value.username, loginForm.value.password)
+  
+  if (!result.success) {
+    result = login(loginForm.value.username, loginForm.value.password)
+  }
+  
+  if (result.success) {
+    emit('loginSuccess')
+  } else {
+    errorMessage.value = result.message || '用户名或密码错误，请重试'
+    setTimeout(clearPassword, 500)
+  }
+}
+
+async function handleRegister() {
+  if (registerForm.value.password.length < 4) {
+    errorMessage.value = '密码至少4位'
+    return
+  }
+  if (registerForm.value.password.length > 8) {
+    errorMessage.value = '密码最多8位'
+    return
+  }
+  if (registerForm.value.password !== registerForm.value.confirmPassword) {
+    errorMessage.value = '两次输入的密码不一致'
+    return
+  }
+  
+  const result = registerUser(
+    registerForm.value.username,
+    registerForm.value.password,
+    registerForm.value.displayName
+  )
+  
+  if (result.success) {
+    if (hasInviteCode.value && inviteCode.value.trim()) {
+      const joinResult = joinFamily(inviteCode.value.trim(), result.user.id)
+      if (!joinResult.success) {
+        errorMessage.value = '注册成功，但加入家庭失败：' + joinResult.message
+        return
+      }
+    }
+    
+    const loginResult = loginUser(registerForm.value.username, registerForm.value.password)
+    if (loginResult.success) {
+      emit('loginSuccess')
+    }
+  } else {
+    errorMessage.value = result.message
+  }
+}
+
 async function handleChangePassword() {
-  if (!oldPassword.value) {
+  if (!changePasswordForm.value.oldPassword) {
     errorMessage.value = '请输入原密码'
     return
   }
-  if (!newPassword.value || newPassword.value.length < 4) {
+  if (!changePasswordForm.value.newPassword || changePasswordForm.value.newPassword.length < 4) {
     errorMessage.value = '新密码至少4位'
     return
   }
-  if (newPassword.value.length > 8) {
+  if (changePasswordForm.value.newPassword.length > 8) {
     errorMessage.value = '新密码最多8位'
     return
   }
-  if (newPassword.value !== confirmPassword.value) {
+  if (changePasswordForm.value.newPassword !== changePasswordForm.value.confirmPassword) {
     errorMessage.value = '两次输入的新密码不一致'
     return
   }
 
   try {
     await initDatabase()
-    const result = changePassword(oldPassword.value, newPassword.value)
+    const result = changePassword(changePasswordForm.value.oldPassword, changePasswordForm.value.newPassword)
     
     if (result.success) {
       errorMessage.value = ''
       showChangePassword.value = false
-      oldPassword.value = ''
-      newPassword.value = ''
-      confirmPassword.value = ''
-      clearPassword()
-      alert('密码修改成功！新密码: ' + newPassword.value)
+      changePasswordForm.value = {
+        oldPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      }
+      alert('密码修改成功！新密码: ' + changePasswordForm.value.newPassword)
     } else {
       errorMessage.value = result.message
     }
@@ -349,5 +538,9 @@ async function handleChangePassword() {
 
 onMounted(async () => {
   await initDatabase()
+  
+  if (isLoggedIn()) {
+    emit('loginSuccess')
+  }
 })
 </script>

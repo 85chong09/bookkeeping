@@ -9,6 +9,9 @@ const STORAGE_KEYS = {
   DB_PASSWORD_HASH: 'bookkeeping_db_password',
   VIP_STATUS: 'bookkeeping_vip_status',
   CURRENT_USER: 'bookkeeping_current_user',
+  USERS: 'bookkeeping_users',
+  FAMILIES: 'bookkeeping_families',
+  FAMILY_INVITATIONS: 'bookkeeping_family_invitations',
   TRANSACTIONS: 'bookkeeping_transactions',
   ACCOUNTS: 'bookkeeping_accounts',
   CATEGORIES: 'bookkeeping_categories',
@@ -60,6 +63,258 @@ function verifyPassword(password) {
 
 function setPassword(password) {
   localStorage.setItem(STORAGE_KEYS.DB_PASSWORD_HASH, hashPassword(password))
+}
+
+function getUsers() {
+  return getData(STORAGE_KEYS.USERS) || []
+}
+
+function saveUsers(users) {
+  saveData(STORAGE_KEYS.USERS, users)
+}
+
+function registerUser(username, password, displayName = username) {
+  const users = getUsers()
+  
+  if (users.find(u => u.username === username)) {
+    return { success: false, message: '用户名已存在' }
+  }
+  
+  const newUser = {
+    id: generateId(),
+    username,
+    passwordHash: hashPassword(password),
+    displayName,
+    isVip: true,
+    familyId: null,
+    familyRole: null,
+    createdAt: new Date().toISOString()
+  }
+  
+  users.push(newUser)
+  saveUsers(users)
+  
+  return { 
+    success: true, 
+    user: {
+      id: newUser.id,
+      username: newUser.username,
+      displayName: newUser.displayName,
+      isVip: newUser.isVip,
+      familyId: newUser.familyId,
+      familyRole: newUser.familyRole
+    }
+  }
+}
+
+function loginUser(username, password) {
+  const users = getUsers()
+  const passwordHash = hashPassword(password)
+  
+  const user = users.find(u => u.username === username && u.passwordHash === passwordHash)
+  
+  if (user) {
+    currentUser = {
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      isVip: user.isVip,
+      familyId: user.familyId,
+      familyRole: user.familyRole
+    }
+    isVip = user.isVip
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser))
+    return { success: true, user: currentUser }
+  }
+  
+  if (verifyPassword(password)) {
+    if (users.length === 0) {
+      const result = registerUser(username || VIP_USERNAME, password, '户主')
+      if (result.success) {
+        return loginUser(username || VIP_USERNAME, password)
+      }
+    }
+  }
+  
+  return { success: false, message: '用户名或密码错误' }
+}
+
+function getFamilies() {
+  return getData(STORAGE_KEYS.FAMILIES) || []
+}
+
+function saveFamilies(families) {
+  saveData(STORAGE_KEYS.FAMILIES, families)
+}
+
+function getFamilyInvitations() {
+  return getData(STORAGE_KEYS.FAMILY_INVITATIONS) || []
+}
+
+function saveFamilyInvitations(invitations) {
+  saveData(STORAGE_KEYS.FAMILY_INVITATIONS, invitations)
+}
+
+function createFamily(familyName, ownerId) {
+  const families = getFamilies()
+  const users = getUsers()
+  
+  const user = users.find(u => u.id === ownerId)
+  if (!user) {
+    return { success: false, message: '用户不存在' }
+  }
+  
+  if (user.familyId) {
+    return { success: false, message: '您已加入家庭，请先退出当前家庭' }
+  }
+  
+  const newFamily = {
+    id: generateId(),
+    name: familyName,
+    ownerId,
+    members: [
+      {
+        userId: ownerId,
+        username: user.username,
+        displayName: user.displayName,
+        role: 'owner',
+        joinedAt: new Date().toISOString()
+      }
+    ],
+    createdAt: new Date().toISOString()
+  }
+  
+  families.push(newFamily)
+  saveFamilies(families)
+  
+  user.familyId = newFamily.id
+  user.familyRole = 'owner'
+  saveUsers(users)
+  
+  if (currentUser && currentUser.id === ownerId) {
+    currentUser.familyId = newFamily.id
+    currentUser.familyRole = 'owner'
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser))
+  }
+  
+  return { success: true, family: newFamily }
+}
+
+function generateInviteCode(familyId) {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase()
+  const invitations = getFamilyInvitations()
+  
+  const newInvitation = {
+    id: generateId(),
+    code,
+    familyId,
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    used: false
+  }
+  
+  invitations.push(newInvitation)
+  saveFamilyInvitations(invitations)
+  
+  return { success: true, code }
+}
+
+function joinFamily(inviteCode, userId) {
+  const invitations = getFamilyInvitations()
+  const families = getFamilies()
+  const users = getUsers()
+  
+  const invitation = invitations.find(i => i.code === inviteCode.toUpperCase() && !i.used)
+  
+  if (!invitation) {
+    return { success: false, message: '邀请码无效或已使用' }
+  }
+  
+  if (new Date(invitation.expiresAt) < new Date()) {
+    return { success: false, message: '邀请码已过期' }
+  }
+  
+  const user = users.find(u => u.id === userId)
+  if (!user) {
+    return { success: false, message: '用户不存在' }
+  }
+  
+  if (user.familyId) {
+    return { success: false, message: '您已加入家庭，请先退出当前家庭' }
+  }
+  
+  const family = families.find(f => f.id === invitation.familyId)
+  if (!family) {
+    return { success: false, message: '家庭不存在' }
+  }
+  
+  const member = {
+    userId,
+    username: user.username,
+    displayName: user.displayName,
+    role: 'member',
+    joinedAt: new Date().toISOString()
+  }
+  
+  family.members.push(member)
+  saveFamilies(families)
+  
+  invitation.used = true
+  invitation.usedBy = userId
+  invitation.usedAt = new Date().toISOString()
+  saveFamilyInvitations(invitations)
+  
+  user.familyId = family.id
+  user.familyRole = 'member'
+  saveUsers(users)
+  
+  if (currentUser && currentUser.id === userId) {
+    currentUser.familyId = family.id
+    currentUser.familyRole = 'member'
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser))
+  }
+  
+  return { success: true, family }
+}
+
+function getFamilyMembers(familyId) {
+  const families = getFamilies()
+  const family = families.find(f => f.id === familyId)
+  return family ? family.members : []
+}
+
+function getUserById(userId) {
+  const users = getUsers()
+  return users.find(u => u.id === userId)
+}
+
+function updateUserDisplayName(userId, displayName) {
+  const users = getUsers()
+  const user = users.find(u => u.id === userId)
+  
+  if (!user) {
+    return { success: false, message: '用户不存在' }
+  }
+  
+  user.displayName = displayName
+  saveUsers(users)
+  
+  if (currentUser && currentUser.id === userId) {
+    currentUser.displayName = displayName
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser))
+  }
+  
+  const families = getFamilies()
+  const family = families.find(f => f.id === user.familyId)
+  if (family) {
+    const member = family.members.find(m => m.userId === userId)
+    if (member) {
+      member.displayName = displayName
+      saveFamilies(families)
+    }
+  }
+  
+  return { success: true }
 }
 
 function getVipStatus() {
@@ -312,15 +567,27 @@ function saveData(key, data) {
   localStorage.setItem(key, JSON.stringify(data))
 }
 
-function getTransactions() {
-  return getData(STORAGE_KEYS.TRANSACTIONS) || []
+function getTransactions(userId = null) {
+  const allTransactions = getData(STORAGE_KEYS.TRANSACTIONS) || []
+  if (userId) {
+    return allTransactions.filter(t => t.userId === userId)
+  }
+  return allTransactions
 }
 
-function addTransaction(transaction) {
+function getFamilyTransactions(familyId) {
+  const members = getFamilyMembers(familyId)
+  const memberIds = members.map(m => m.userId)
+  const allTransactions = getData(STORAGE_KEYS.TRANSACTIONS) || []
+  return allTransactions.filter(t => memberIds.includes(t.userId))
+}
+
+function addTransaction(transaction, userId) {
   const transactions = getTransactions()
   const newTransaction = {
     id: generateId(),
     ...transaction,
+    userId,
     createdAt: new Date().toISOString()
   }
   transactions.unshift(newTransaction)
@@ -345,15 +612,20 @@ function deleteTransaction(id) {
   saveData(STORAGE_KEYS.TRANSACTIONS, filtered)
 }
 
-function getAccounts() {
-  return getData(STORAGE_KEYS.ACCOUNTS) || []
+function getAccounts(userId = null) {
+  const allAccounts = getData(STORAGE_KEYS.ACCOUNTS) || []
+  if (userId) {
+    return allAccounts.filter(a => a.userId === userId)
+  }
+  return allAccounts
 }
 
-function addAccount(account) {
+function addAccount(account, userId) {
   const accounts = getAccounts()
   const newAccount = {
     id: generateId(),
-    ...account
+    ...account,
+    userId
   }
   accounts.push(newAccount)
   saveData(STORAGE_KEYS.ACCOUNTS, accounts)
@@ -377,8 +649,12 @@ function deleteAccount(id) {
   saveData(STORAGE_KEYS.ACCOUNTS, filtered)
 }
 
-function getCategories() {
-  return getData(STORAGE_KEYS.CATEGORIES) || []
+function getCategories(userId = null) {
+  const allCategories = getData(STORAGE_KEYS.CATEGORIES) || []
+  if (userId) {
+    return allCategories.filter(c => c.userId === userId)
+  }
+  return allCategories
 }
 
 function findCategory(categories, id) {
@@ -392,11 +668,12 @@ function findCategory(categories, id) {
   return null
 }
 
-function addCategory(parentId, category) {
+function addCategory(parentId, category, userId) {
   const categories = getCategories()
   const newCategory = {
     id: generateId(),
     ...category,
+    userId,
     children: []
   }
 
@@ -458,15 +735,20 @@ function deleteCategory(id) {
   return result
 }
 
-function getTemplates() {
-  return getData(STORAGE_KEYS.TEMPLATES) || []
+function getTemplates(userId = null) {
+  const allTemplates = getData(STORAGE_KEYS.TEMPLATES) || []
+  if (userId) {
+    return allTemplates.filter(t => t.userId === userId)
+  }
+  return allTemplates
 }
 
-function addTemplate(template) {
+function addTemplate(template, userId) {
   const templates = getTemplates()
   const newTemplate = {
     id: generateId(),
-    ...template
+    ...template,
+    userId
   }
   templates.push(newTemplate)
   saveData(STORAGE_KEYS.TEMPLATES, templates)
@@ -490,7 +772,7 @@ function deleteTemplate(id) {
   saveData(STORAGE_KEYS.TEMPLATES, filtered)
 }
 
-function useTemplate(templateId) {
+function useTemplate(templateId, userId) {
   const templates = getTemplates()
   const template = templates.find(t => t.id === templateId)
   
@@ -503,7 +785,7 @@ function useTemplate(templateId) {
       note: template.note,
       date: new Date().toISOString().split('T')[0]
     }
-    return addTransaction(transaction)
+    return addTransaction(transaction, userId)
   }
   return null
 }
@@ -526,7 +808,9 @@ function isLoggedIn() {
 export {
   initDatabase,
   login,
+  loginUser,
   logout,
+  registerUser,
   verifyPassword,
   changePassword,
   getCurrentUser,
@@ -536,7 +820,16 @@ export {
   DEFAULT_PASSWORD,
   VIP_USERNAME,
   isVip,
+  getUsers,
+  getUserById,
+  updateUserDisplayName,
+  getFamilies,
+  createFamily,
+  generateInviteCode,
+  joinFamily,
+  getFamilyMembers,
   getTransactions,
+  getFamilyTransactions,
   addTransaction,
   updateTransaction,
   deleteTransaction,

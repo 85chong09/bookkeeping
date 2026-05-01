@@ -12,7 +12,8 @@
                   💰 尊贵记账
                 </h1>
                 <p class="text-sm opacity-80" :style="softGoldText">
-                  专为高端人士打造的私人财务管家
+                  {{ currentUser ? '👤 ' + currentUser.displayName : '家庭共享记账' }}
+                  {{ currentUser?.familyId ? ' · 👨‍👩‍👦 家庭账户' : '' }}
                 </p>
               </div>
               <div class="px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1" :style="vipBadgeStyle">
@@ -21,17 +22,26 @@
               </div>
             </div>
             <div class="text-right">
-              <p class="text-xs opacity-60 mb-1" :style="softGoldText">总资产</p>
+              <p class="text-xs opacity-60 mb-1" :style="softGoldText">
+                {{ viewMemberFilter ? getMemberDisplayName(viewMemberFilter) + ' 的流水' : (currentUser?.familyId ? '家庭总流水' : '总资产') }}
+              </p>
               <p class="text-2xl font-bold" :style="goldTextGlow">
                 ¥{{ totalAssets.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
               </p>
               <div class="flex justify-end space-x-3 mt-2">
                 <button
+                  @click="openUserSettings"
+                  class="text-xs opacity-60 hover:opacity-100 transition-opacity"
+                  :style="softGoldText"
+                >
+                  ⚙️ 设置
+                </button>
+                <button
                   @click="showChangePasswordModal = true"
                   class="text-xs opacity-60 hover:opacity-100 transition-opacity"
                   :style="softGoldText"
                 >
-                  🔧 修改密码
+                  🔧 密码
                 </button>
                 <button
                   @click="handleLogout"
@@ -335,6 +345,121 @@
               </div>
             </div>
             <div class="absolute top-4 right-4 text-4xl opacity-20">👑</div>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'family'" class="space-y-5">
+          <div v-if="!currentUser?.familyId" :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+            <div class="relative z-10">
+              <div class="text-center mb-6">
+                <div class="text-5xl mb-3">👨‍👩‍👦</div>
+                <h2 class="font-semibold text-xl mb-2" :style="goldTextGlow">创建或加入家庭</h2>
+                <p class="text-sm opacity-60" :style="softGoldText">
+                  创建家庭后，可以邀请家人加入，共享记账数据
+                </p>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-4">
+                <button
+                  @click="showCreateFamilyModal = true"
+                  :style="luxuryButtonStyle"
+                  class="py-4 px-6 rounded-xl font-semibold transition-all duration-300"
+                >
+                  🏠 创建家庭
+                </button>
+                <button
+                  @click="showJoinFamilyModal = true"
+                  :style="smallLuxuryButtonStyle"
+                  class="py-4 px-6 rounded-xl font-semibold transition-all duration-300"
+                >
+                  ✉️ 加入家庭
+                </button>
+              </div>
+            </div>
+            <div class="absolute top-4 right-4 text-6xl opacity-10">💎</div>
+          </div>
+
+          <div v-else :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+            <div class="relative z-10">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <h2 class="font-semibold text-lg" :style="goldTextGlow">👨‍👩‍👦 家庭成员</h2>
+                  <p class="text-sm opacity-60 mt-1" :style="softGoldText">
+                    共 {{ familyMembers.length }} 位家庭成员
+                  </p>
+                </div>
+                <button
+                  v-if="isFamilyOwner()"
+                  @click="showInviteModal = true; handleGenerateInviteCode()"
+                  :style="miniGoldButtonStyle"
+                  class="text-xs px-4 py-2 rounded-md font-medium transition-all duration-300"
+                >
+                  ✉️ 生成邀请码
+                </button>
+              </div>
+              
+              <div v-if="familyMembers.length === 0" class="p-10 text-center">
+                <p class="text-5xl mb-4 opacity-30">👤</p>
+                <p class="opacity-70" :style="softGoldText">暂无家庭成员</p>
+              </div>
+              <div v-else class="space-y-3">
+                <div
+                  v-for="member in familyMembers"
+                  :key="member.userId"
+                  class="p-4 rounded-xl transition-all duration-300 flex items-center justify-between"
+                  :style="viewMemberFilter === member.userId ? 
+                    { background: 'rgba(255, 215, 0, 0.1)', border: '1px solid rgba(255, 215, 0, 0.3)' } : 
+                    templateCardStyle"
+                >
+                  <div class="flex items-center space-x-4">
+                    <div 
+                      class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
+                      :style="getCategoryIconStyle(member.role === 'owner' ? 'income' : 'expense')"
+                    >
+                      {{ member.role === 'owner' ? '👑' : '👤' }}
+                    </div>
+                    <div>
+                      <p class="font-semibold" :style="softGoldText">
+                        {{ member.displayName }}
+                        <span 
+                          v-if="member.role === 'owner'" 
+                          class="ml-2 text-xs px-2 py-0.5 rounded-full"
+                          :style="vipBadgeStyle"
+                        >
+                          户主
+                        </span>
+                      </p>
+                      <p class="text-xs opacity-60" :style="softGoldText">
+                        用户名: {{ member.username }}
+                      </p>
+                      <p class="text-xs opacity-40 mt-1" :style="softGoldText">
+                        加入时间: {{ new Date(member.joinedAt).toLocaleDateString('zh-CN') }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center space-x-3">
+                    <button
+                      @click="filterByMember(member)"
+                      :style="viewMemberFilter === member.userId ? luxuryButtonStyle : miniGoldButtonStyle"
+                      class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                    >
+                      {{ viewMemberFilter === member.userId ? '✅ 查看中' : '📊 查看流水' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="viewMemberFilter" class="mt-4 pt-4 border-t" :style="goldBorderStyle">
+                <button
+                  @click="viewMemberFilter = null; loadTransactions()"
+                  :style="cancelButtonStyle"
+                  class="w-full py-3 rounded-xl font-semibold transition-all duration-300"
+                >
+                  🔄 查看全部家庭流水
+                </button>
+              </div>
+            </div>
+            <div class="absolute top-4 right-4 text-6xl opacity-10">👨‍👩‍👦</div>
           </div>
         </div>
 
@@ -898,6 +1023,184 @@
         </div>
       </div>
 
+      <div v-if="showCreateFamilyModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">🏠 创建家庭</h3>
+            <button @click="showCreateFamilyModal = false" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-5">
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">👨‍👩‍👦 家庭名称</label>
+              <input
+                v-model="familyForm.name"
+                type="text"
+                placeholder="例如：幸福之家"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              />
+            </div>
+          </div>
+          <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+            <button
+              @click="showCreateFamilyModal = false; familyForm = { name: '' }"
+              :style="cancelButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ❌ 取消
+            </button>
+            <button
+              @click="handleCreateFamily"
+              :disabled="!familyForm.name.trim()"
+              :style="getSubmitButtonStyle(!!familyForm.name.trim())"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ✨ 创建家庭
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showJoinFamilyModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">✉️ 加入家庭</h3>
+            <button @click="showJoinFamilyModal = false" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-5">
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">🔑 邀请码</label>
+              <input
+                v-model="joinInviteCode"
+                type="text"
+                placeholder="请输入6位邀请码"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300 text-center tracking-widest text-2xl font-bold"
+                maxlength="6"
+              />
+            </div>
+            <p class="text-sm opacity-60 text-center" :style="softGoldText">
+              请向家庭户主索要邀请码
+            </p>
+          </div>
+          <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+            <button
+              @click="showJoinFamilyModal = false; joinInviteCode = ''"
+              :style="cancelButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ❌ 取消
+            </button>
+            <button
+              @click="handleJoinFamily"
+              :disabled="!joinInviteCode.trim()"
+              :style="getSubmitButtonStyle(!!joinInviteCode.trim())"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ✨ 加入家庭
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showInviteModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">✉️ 邀请码</h3>
+            <button @click="showInviteModal = false" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-5">
+            <div class="text-center">
+              <p class="text-sm opacity-60 mb-3" :style="softGoldText">
+                以下邀请码可用于邀请家庭成员加入您的家庭
+              </p>
+              <div 
+                class="p-6 rounded-xl text-center"
+                :style="{ background: 'rgba(255, 215, 0, 0.1)', border: '2px dashed rgba(255, 215, 0, 0.3)' }"
+              >
+                <span class="text-4xl font-bold tracking-widest" :style="goldTextGlow">
+                  {{ currentInviteCode || '生成中...' }}
+                </span>
+              </div>
+              <p class="text-xs opacity-50 mt-3" :style="softGoldText">
+                邀请码有效期：24小时
+              </p>
+            </div>
+          </div>
+          <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+            <button
+              @click="handleGenerateInviteCode"
+              :style="miniGoldButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              🔄 重新生成
+            </button>
+            <button
+              @click="showInviteModal = false"
+              :style="luxuryButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              完成
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showUserSettingsModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
+        <div :style="modalCardStyle" class="w-full max-w-md rounded-2xl">
+          <div class="p-5 border-b flex items-center justify-between" :style="goldBorderStyle">
+            <h3 class="font-semibold text-xl" :style="goldTextGlow">⚙️ 用户设置</h3>
+            <button @click="showUserSettingsModal = false" class="text-2xl opacity-60 hover:opacity-100 transition-opacity" :style="softGoldText">&times;</button>
+          </div>
+          <div class="p-5 space-y-5">
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">👤 用户名</label>
+              <input
+                :value="currentUser?.username"
+                type="text"
+                disabled
+                :style="{ ...luxuryInputStyle, opacity: 0.5 }"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              />
+              <p class="text-xs opacity-50 mt-1" :style="softGoldText">用户名不可修改</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2" :style="softGoldText">📛 显示名称</label>
+              <input
+                v-model="userSettingsForm.displayName"
+                type="text"
+                placeholder="例如：爸爸、妈妈、儿子"
+                :style="luxuryInputStyle"
+                class="w-full p-4 rounded-xl focus:outline-none transition-all duration-300"
+              />
+            </div>
+            <div v-if="currentUser?.familyId" class="p-4 rounded-xl" :style="templateCardStyle">
+              <p class="text-sm font-medium mb-1" :style="softGoldText">家庭信息</p>
+              <p class="text-xs opacity-60" :style="softGoldText">
+                角色：{{ currentUser.familyRole === 'owner' ? '👑 户主' : '👤 成员' }}
+              </p>
+            </div>
+          </div>
+          <div class="p-5 border-t flex space-x-4" :style="goldBorderStyle">
+            <button
+              @click="showUserSettingsModal = false"
+              :style="cancelButtonStyle"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              ❌ 取消
+            </button>
+            <button
+              @click="saveUserSettings"
+              :disabled="!userSettingsForm.displayName.trim()"
+              :style="getSubmitButtonStyle(!!userSettingsForm.displayName.trim())"
+              class="flex-1 py-3 px-4 rounded-xl font-semibold transition-all duration-300"
+            >
+              💾 保存
+            </button>
+          </div>
+        </div>
+      </div>
+
       <Transition name="fade">
         <div v-if="showToast" class="fixed top-24 left-1/2 transform -translate-x-1/2 z-50">
           <div :style="toastStyle" class="px-8 py-4 rounded-xl shadow-2xl font-semibold">
@@ -914,11 +1217,14 @@ import { ref, computed, onMounted, watch } from 'vue'
 import {
   initDatabase,
   login,
+  loginUser,
   logout,
   changePassword,
   isLoggedIn as checkIsLoggedIn,
   getVipStatus,
+  getCurrentUser,
   getTransactions,
+  getFamilyTransactions,
   addTransaction,
   updateTransaction,
   deleteTransaction as deleteTransactionFromStorage,
@@ -934,15 +1240,22 @@ import {
   addTemplate,
   updateTemplate,
   deleteTemplate as deleteTemplateFromStorage,
-  useTemplate
+  useTemplate,
+  createFamily,
+  generateInviteCode,
+  joinFamily,
+  getFamilyMembers,
+  updateUserDisplayName
 } from './utils/database'
 import CategoryItem from './components/CategoryItem.vue'
 import Login from './components/Login.vue'
 
 const isLoggedIn = ref(false)
+const currentUser = ref(null)
 
 const tabs = [
   { id: 'transactions', name: '📜 流水' },
+  { id: 'family', name: '👨‍👩‍👦 家庭' },
   { id: 'quick', name: '⚡ 快速' },
   { id: 'templates', name: '📋 模板' },
   { id: 'categories', name: '🏷️ 分类' }
@@ -953,6 +1266,26 @@ const transactions = ref([])
 const accounts = ref([])
 const categories = ref([])
 const templates = ref([])
+
+const familyMembers = ref([])
+const viewMemberFilter = ref(null)
+const currentInviteCode = ref('')
+
+const showFamilyModal = ref(false)
+const showCreateFamilyModal = ref(false)
+const showJoinFamilyModal = ref(false)
+const showInviteModal = ref(false)
+
+const familyForm = ref({
+  name: ''
+})
+
+const joinInviteCode = ref('')
+
+const showUserSettingsModal = ref(false)
+const userSettingsForm = ref({
+  displayName: ''
+})
 
 const showAddModal = ref(false)
 const showAddTemplateModal = ref(false)
@@ -1528,12 +1861,114 @@ function selectTemplateCategoryLevel(level) {
 
 async function handleLoginSuccess() {
   isLoggedIn.value = true
+  currentUser.value = getCurrentUser()
   await loadData()
+  if (currentUser.value && currentUser.value.familyId) {
+    familyMembers.value = getFamilyMembers(currentUser.value.familyId)
+  }
 }
 
 function handleLogout() {
   logout()
   isLoggedIn.value = false
+  currentUser.value = null
+  familyMembers.value = []
+  viewMemberFilter.value = null
+}
+
+function handleCreateFamily() {
+  if (!familyForm.value.name.trim()) {
+    showToastMessage('请输入家庭名称')
+    return
+  }
+  
+  const result = createFamily(familyForm.value.name, currentUser.value.id)
+  if (result.success) {
+    showToastMessage('家庭创建成功！')
+    currentUser.value = getCurrentUser()
+    familyMembers.value = getFamilyMembers(currentUser.value.familyId)
+    showCreateFamilyModal.value = false
+    familyForm.value = { name: '' }
+  } else {
+    showToastMessage(result.message)
+  }
+}
+
+function handleJoinFamily() {
+  if (!joinInviteCode.value.trim()) {
+    showToastMessage('请输入邀请码')
+    return
+  }
+  
+  const result = joinFamily(joinInviteCode.value.trim(), currentUser.value.id)
+  if (result.success) {
+    showToastMessage('成功加入家庭！')
+    currentUser.value = getCurrentUser()
+    familyMembers.value = getFamilyMembers(currentUser.value.familyId)
+    loadTransactions()
+    showJoinFamilyModal.value = false
+    joinInviteCode.value = ''
+  } else {
+    showToastMessage(result.message)
+  }
+}
+
+function handleGenerateInviteCode() {
+  if (!currentUser.value || !currentUser.value.familyId) {
+    showToastMessage('您还没有加入家庭')
+    return
+  }
+  
+  const result = generateInviteCode(currentUser.value.familyId)
+  if (result.success) {
+    currentInviteCode.value = result.code
+  } else {
+    showToastMessage('生成邀请码失败')
+  }
+}
+
+function openUserSettings() {
+  if (currentUser.value) {
+    userSettingsForm.value.displayName = currentUser.value.displayName
+    showUserSettingsModal.value = true
+  }
+}
+
+function saveUserSettings() {
+  if (!userSettingsForm.value.displayName.trim()) {
+    showToastMessage('请输入显示名称')
+    return
+  }
+  
+  const result = updateUserDisplayName(currentUser.value.id, userSettingsForm.value.displayName.trim())
+  if (result.success) {
+    showToastMessage('设置已保存')
+    currentUser.value = getCurrentUser()
+    if (currentUser.value.familyId) {
+      familyMembers.value = getFamilyMembers(currentUser.value.familyId)
+    }
+    showUserSettingsModal.value = false
+  } else {
+    showToastMessage(result.message)
+  }
+}
+
+function filterByMember(member) {
+  if (viewMemberFilter.value === member.userId) {
+    viewMemberFilter.value = null
+  } else {
+    viewMemberFilter.value = member.userId
+  }
+  loadTransactions()
+}
+
+function getMemberDisplayName(userId) {
+  const member = familyMembers.value.find(m => m.userId === userId)
+  return member ? member.displayName : '未知'
+}
+
+function isFamilyOwner() {
+  return currentUser.value?.familyRole === 'owner'
 }
 
 function handleChangePassword() {
@@ -1581,10 +2016,32 @@ function closeChangePasswordModal() {
 }
 
 function loadData() {
-  transactions.value = getTransactions()
-  accounts.value = getAccounts()
-  categories.value = getCategories()
-  templates.value = getTemplates()
+  if (currentUser.value) {
+    accounts.value = getAccounts(currentUser.value.id)
+    categories.value = getCategories(currentUser.value.id)
+    templates.value = getTemplates(currentUser.value.id)
+    loadTransactions()
+  } else {
+    transactions.value = getTransactions()
+    accounts.value = getAccounts()
+    categories.value = getCategories()
+    templates.value = getTemplates()
+  }
+}
+
+function loadTransactions() {
+  if (!currentUser.value) {
+    transactions.value = getTransactions()
+    return
+  }
+  
+  if (viewMemberFilter.value) {
+    transactions.value = getTransactions(viewMemberFilter.value)
+  } else if (currentUser.value.familyId) {
+    transactions.value = getFamilyTransactions(currentUser.value.familyId)
+  } else {
+    transactions.value = getTransactions(currentUser.value.id)
+  }
 }
 
 function showToastMessage(message) {
@@ -1616,11 +2073,11 @@ function saveTransaction() {
     updateTransaction(editingTransaction.value.id, formData.value)
     showToastMessage('记录已更新')
   } else {
-    addTransaction(formData.value)
+    addTransaction(formData.value, currentUser.value?.id)
     showToastMessage('记录已添加')
   }
   
-  loadData()
+  loadTransactions()
   closeAddModal()
 }
 
@@ -1647,8 +2104,8 @@ function deleteTransaction(id) {
 }
 
 function quickAdd(template) {
-  useTemplate(template.id)
-  loadData()
+  useTemplate(template.id, currentUser.value?.id)
+  loadTransactions()
   showToastMessage(`已记账：${template.name}`)
 }
 
@@ -1673,7 +2130,7 @@ function saveTemplate() {
     updateTemplate(editingTemplate.value.id, templateFormData.value)
     showToastMessage('模板已更新')
   } else {
-    addTemplate(templateFormData.value)
+    addTemplate(templateFormData.value, currentUser.value?.id)
     showToastMessage('模板已添加')
   }
   
@@ -1735,7 +2192,7 @@ function saveCategory() {
     addCategory(categoryParentId.value, {
       name: categoryFormData.value.name,
       type: type
-    })
+    }, currentUser.value?.id)
     showToastMessage('分类已添加')
   }
   
@@ -1778,7 +2235,7 @@ function saveAccount() {
     updateAccount(editingAccount.value.id, accountFormData.value)
     showToastMessage('账户已更新')
   } else {
-    addAccount(accountFormData.value)
+    addAccount(accountFormData.value, currentUser.value?.id)
     showToastMessage('账户已添加')
   }
   
