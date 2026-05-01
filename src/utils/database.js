@@ -107,6 +107,61 @@ function registerUser(username, password, displayName = username) {
   }
 }
 
+function migrateUserData(userId) {
+  const transactions = getTransactions()
+  let hasMigration = false
+  
+  const migratedTransactions = transactions.map(t => {
+    if (!t.userId) {
+      hasMigration = true
+      return { ...t, userId }
+    }
+    return t
+  })
+  if (hasMigration) {
+    saveData(STORAGE_KEYS.TRANSACTIONS, migratedTransactions)
+  }
+  
+  const accounts = getAccounts()
+  hasMigration = false
+  const migratedAccounts = accounts.map(a => {
+    if (!a.userId) {
+      hasMigration = true
+      return { ...a, userId }
+    }
+    return a
+  })
+  if (hasMigration) {
+    saveData(STORAGE_KEYS.ACCOUNTS, migratedAccounts)
+  }
+  
+  const categories = getCategories()
+  hasMigration = false
+  const migratedCategories = categories.map(c => {
+    if (!c.userId) {
+      hasMigration = true
+      return { ...c, userId }
+    }
+    return c
+  })
+  if (hasMigration) {
+    saveData(STORAGE_KEYS.CATEGORIES, migratedCategories)
+  }
+  
+  const templates = getTemplates()
+  hasMigration = false
+  const migratedTemplates = templates.map(t => {
+    if (!t.userId) {
+      hasMigration = true
+      return { ...t, userId }
+    }
+    return t
+  })
+  if (hasMigration) {
+    saveData(STORAGE_KEYS.TEMPLATES, migratedTemplates)
+  }
+}
+
 function loginUser(username, password) {
   const users = getUsers()
   const passwordHash = hashPassword(password)
@@ -114,6 +169,8 @@ function loginUser(username, password) {
   const user = users.find(u => u.username === username && u.passwordHash === passwordHash)
   
   if (user) {
+    migrateUserData(user.id)
+    
     currentUser = {
       id: user.id,
       username: user.username,

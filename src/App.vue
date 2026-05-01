@@ -81,6 +81,40 @@
 
       <main class="max-w-4xl mx-auto p-4 relative z-10">
         <div v-if="activeTab === 'transactions'" class="space-y-5">
+          <div v-if="currentUser?.familyId" :style="glassCardStyle" class="rounded-xl p-4 relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <span class="text-2xl">👨‍👩‍👦</span>
+                <div>
+                  <p class="font-medium" :style="goldTextGlow">
+                    {{ viewMemberFilter ? '👤 正在查看: ' + getMemberDisplayName(viewMemberFilter) : '📊 家庭总流水' }}
+                  </p>
+                  <p class="text-xs opacity-60" :style="softGoldText">
+                    {{ viewMemberFilter ? '只显示该成员的交易记录' : '显示所有家庭成员的交易记录' }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex space-x-2">
+                <button
+                  v-if="viewMemberFilter"
+                  @click="viewMemberFilter = null; loadTransactions()"
+                  :style="miniGoldButtonStyle"
+                  class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                >
+                  🔄 查看全部
+                </button>
+                <button
+                  @click="activeTab = 'family'"
+                  :style="cancelButtonStyle"
+                  class="text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-300"
+                >
+                  👨‍👩‍👦 家庭成员
+                </button>
+              </div>
+            </div>
+            <div class="absolute top-0 right-0 text-6xl opacity-5">👨‍👩‍👦</div>
+          </div>
+
           <div class="grid grid-cols-2 gap-4">
             <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
               <div class="relative z-10">
@@ -1960,6 +1994,7 @@ function filterByMember(member) {
     viewMemberFilter.value = member.userId
   }
   loadTransactions()
+  activeTab.value = 'transactions'
 }
 
 function getMemberDisplayName(userId) {
