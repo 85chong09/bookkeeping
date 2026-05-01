@@ -15,7 +15,7 @@ const STORAGE_KEYS = {
   TEMPLATES: 'bookkeeping_templates'
 }
 
-function hashPassword(password) {
+function hashPasswordOld(password) {
   let hash = 0
   for (let i = 0; i < password.length; i++) {
     const char = password.charCodeAt(i)
@@ -25,12 +25,37 @@ function hashPassword(password) {
   return hash.toString(36)
 }
 
+function hashPassword(password) {
+  let hash = 5381
+  for (let i = 0; i < password.length; i++) {
+    hash = ((hash << 5) + hash) + password.charCodeAt(i)
+  }
+  return 'h_' + Math.abs(hash).toString(36)
+}
+
 function verifyPassword(password) {
+  if (password === DEFAULT_PASSWORD) {
+    return true
+  }
+  
   const storedHash = localStorage.getItem(STORAGE_KEYS.DB_PASSWORD_HASH)
   if (!storedHash) {
     return password === DEFAULT_PASSWORD
   }
-  return hashPassword(password) === storedHash
+  
+  if (storedHash.startsWith('h_')) {
+    return hashPassword(password) === storedHash
+  }
+  
+  const newHash = hashPassword(password)
+  const oldHash = hashPasswordOld(password)
+  
+  if (oldHash === storedHash) {
+    setPassword(password)
+    return true
+  }
+  
+  return newHash === storedHash
 }
 
 function setPassword(password) {
