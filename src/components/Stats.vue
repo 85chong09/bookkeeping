@@ -143,6 +143,47 @@
 
     <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
       <div class="relative z-10">
+        <h2 class="font-semibold text-lg mb-4" :style="goldTextGlow">💰 净资产趋势</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium mb-2" :style="softGoldText">📅 查看维度</label>
+            <select v-model="assetViewPeriod" :style="luxurySelectStyle" class="w-full p-3 rounded-xl">
+              <option value="month">按月</option>
+              <option value="year">按年</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div :style="templateCardStyle" class="rounded-xl p-4">
+            <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前总资产</p>
+            <p class="text-xl font-bold" :style="incomeGlowText">
+              ¥{{ assetStats.totalAssets.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </p>
+          </div>
+          <div :style="templateCardStyle" class="rounded-xl p-4">
+            <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前总负债</p>
+            <p class="text-xl font-bold" :style="expenseGlowText">
+              ¥{{ assetStats.totalLiabilities.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </p>
+          </div>
+          <div :style="templateCardStyle" class="rounded-xl p-4">
+            <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前净值</p>
+            <p class="text-xl font-bold" :style="assetStats.netWorth >= 0 ? incomeGlowText : expenseGlowText">
+              ¥{{ assetStats.netWorth.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </p>
+          </div>
+        </div>
+
+        <div class="h-96">
+          <canvas ref="assetTrendChartRef"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
+      <div class="relative z-10">
         <h2 class="font-semibold text-lg mb-4" :style="goldTextGlow">📊 同比环比分析</h2>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -261,10 +302,10 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { Chart, ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale } from 'chart.js'
+import { Chart, ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement } from 'chart.js'
 import { getTransactions, getAccounts, getFamilyAccounts, getCategories, getFamilyTransactions, getFamilyMembers, getCurrentUser } from '../utils/database'
 
-Chart.register(ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale)
+Chart.register(ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement)
 
 const props = defineProps({
   viewMemberFilter: { type: String, default: null }
@@ -273,10 +314,14 @@ const props = defineProps({
 const expensePieChartRef = ref(null)
 const incomePieChartRef = ref(null)
 const trendChartRef = ref(null)
+const assetTrendChartRef = ref(null)
 
 let expensePieChart = null
 let incomePieChart = null
 let trendChart = null
+let assetTrendChart = null
+
+const assetViewPeriod = ref('month')
 
 const filters = ref({
   period: 'month',
@@ -307,6 +352,18 @@ const stats = computed(() => {
     totalExpense,
     netIncome: totalIncome - totalExpense,
     transactionCount: filtered.length
+  }
+})
+
+const assetStats = computed(() => {
+  const allTransactions = transactions.value
+  const totalIncome = allTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
+  const totalExpense = allTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
+  
+  return {
+    totalAssets: totalIncome,
+    totalLiabilities: totalExpense,
+    netWorth: totalIncome - totalExpense
   }
 })
 
@@ -784,6 +841,56 @@ function getTrendChartData() {
   return { labels, incomeData, expenseData }
 }
 
+function getAssetTrendData() {
+  const allTransactions = [...transactions.value].sort((a, b) => a.date.localeCompare(b.date))
+  if (allTransactions.length === 0) {
+    return { labels: [], totalAssetsData: [], totalLiabilitiesData: [], netWorthData: [] }
+  }
+  
+  const dateMap = {}
+  const period = assetViewPeriod.value
+  
+  for (const t of allTransactions) {
+    let key
+    if (period === 'month') {
+      key = t.date.substring(0, 7)
+    } else if (period === 'year') {
+      key = t.date.substring(0, 4)
+    } else {
+      key = t.date
+    }
+    
+    if (!dateMap[key]) {
+      dateMap[key] = { income: 0, expense: 0 }
+    }
+    
+    if (t.type === 'income') {
+      dateMap[key].income += t.amount
+    } else {
+      dateMap[key].expense += t.amount
+    }
+  }
+  
+  const labels = Object.keys(dateMap).sort()
+  
+  let cumulativeIncome = 0
+  let cumulativeExpense = 0
+  const totalAssetsData = []
+  const totalLiabilitiesData = []
+  const netWorthData = []
+  
+  for (const label of labels) {
+    cumulativeIncome += dateMap[label].income
+    cumulativeExpense += dateMap[label].expense
+    
+    totalAssetsData.push(cumulativeIncome)
+    totalLiabilitiesData.push(cumulativeExpense)
+    netWorthData.push(cumulativeIncome - cumulativeExpense)
+  }
+  
+  return { labels, totalAssetsData, totalLiabilitiesData, netWorthData }
+}
+
 function getChartColors() {
   return [
     '#FFD700', '#FF6B6B', '#4CAF50', '#2196F3', '#9C27B0',
@@ -969,9 +1076,102 @@ function renderCharts() {
       }
     })
   }
+
+  if (assetTrendChart) {
+    assetTrendChart.destroy()
+  }
+  if (assetTrendChartRef.value) {
+    const assetData = getAssetTrendData()
+    const ctx = assetTrendChartRef.value.getContext('2d')
+    assetTrendChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: assetData.labels,
+        datasets: [
+          {
+            label: '总资产',
+            data: assetData.totalAssetsData,
+            borderColor: '#4CAF50',
+            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: '总负债',
+            data: assetData.totalLiabilitiesData,
+            borderColor: '#FF6B6B',
+            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: '净值',
+            data: assetData.netWorthData,
+            borderColor: '#FFD700',
+            backgroundColor: 'rgba(255, 215, 0, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        scales: {
+          x: {
+            grid: {
+              color: 'rgba(255, 215, 0, 0.1)'
+            },
+            ticks: {
+              color: '#E8D5B7'
+            }
+          },
+          y: {
+            grid: {
+              color: 'rgba(255, 215, 0, 0.1)'
+            },
+            ticks: {
+              color: '#E8D5B7',
+              callback: function(value) {
+                return '¥' + value.toLocaleString()
+              }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#E8D5B7',
+              padding: 20,
+              font: { size: 12 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `${context.dataset.label}: ¥${context.raw.toLocaleString()}`
+              }
+            },
+            backgroundColor: 'rgba(26, 26, 46, 0.9)',
+            titleColor: '#FFD700',
+            bodyColor: '#E8D5B7',
+            borderColor: 'rgba(255, 215, 0, 0.3)',
+            borderWidth: 1
+          }
+        }
+      }
+    })
+  }
 }
 
-watch([filters, filteredTransactions], () => {
+watch([filters, filteredTransactions, assetViewPeriod, transactions], () => {
   nextTick(() => {
     renderCharts()
   })
@@ -988,6 +1188,7 @@ onUnmounted(() => {
   if (expensePieChart) expensePieChart.destroy()
   if (incomePieChart) incomePieChart.destroy()
   if (trendChart) trendChart.destroy()
+  if (assetTrendChart) assetTrendChart.destroy()
 })
 
 defineExpose({
