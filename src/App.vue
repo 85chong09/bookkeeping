@@ -749,6 +749,10 @@
             </div>
           </div>
         </div>
+
+        <div v-if="activeTab === 'smart'" class="space-y-5">
+          <SmartBookkeeping @transaction-added="handleSmartTransactionAdded" />
+        </div>
       </main>
 
       <div v-if="showAddModal" class="fixed inset-0 flex items-center justify-center z-50 p-4" :style="modalBackdropStyle">
@@ -1625,12 +1629,14 @@ import {
 import CategoryItem from './components/CategoryItem.vue'
 import Login from './components/Login.vue'
 import Stats from './components/Stats.vue'
+import SmartBookkeeping from './components/SmartBookkeeping.vue'
 
 const isLoggedIn = ref(false)
 const currentUser = ref(null)
 
 const tabs = [
   { id: 'transactions', name: '📜 流水' },
+  { id: 'smart', name: '🤖 智能' },
   { id: 'stats', name: '📊 统计' },
   { id: 'budget', name: '💰 预算' },
   { id: 'family', name: '👨‍👩‍👦 家庭' },
@@ -2570,6 +2576,17 @@ function quickAdd(template) {
       checkAndShowBudgetAlerts()
     }, 100)
   }
+}
+
+function handleSmartTransactionAdded() {
+  loadTransactions()
+  loadData()
+  showToastMessage('智能记账成功！')
+  activeTab.value = 'transactions'
+  
+  setTimeout(() => {
+    checkAndShowBudgetAlerts()
+  }, 100)
 }
 
 function editTemplate(template) {
