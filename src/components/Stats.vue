@@ -74,7 +74,7 @@
       <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
         <div class="relative z-10">
           <p class="text-sm opacity-70 mb-1" :style="softGoldText">总收入</p>
-          <p class="text-2xl font-bold" :style="incomeGlowText">
+          <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="incomeGlowText">
             +¥{{ stats.totalIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
           </p>
         </div>
@@ -84,7 +84,7 @@
       <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
         <div class="relative z-10">
           <p class="text-sm opacity-70 mb-1" :style="softGoldText">总支出</p>
-          <p class="text-2xl font-bold" :style="expenseGlowText">
+          <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="expenseGlowText">
             -¥{{ stats.totalExpense.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
           </p>
         </div>
@@ -94,7 +94,7 @@
       <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
         <div class="relative z-10">
           <p class="text-sm opacity-70 mb-1" :style="softGoldText">净收入</p>
-          <p class="text-2xl font-bold" :style="stats.netIncome >= 0 ? incomeGlowText : expenseGlowText">
+          <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="stats.netIncome >= 0 ? incomeGlowText : expenseGlowText">
             {{ stats.netIncome >= 0 ? '+' : '' }}¥{{ stats.netIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
           </p>
         </div>
@@ -104,7 +104,7 @@
       <div :style="glassCardStyle" class="rounded-xl p-5 relative overflow-hidden">
         <div class="relative z-10">
           <p class="text-sm opacity-70 mb-1" :style="softGoldText">交易笔数</p>
-          <p class="text-2xl font-bold" :style="goldTextGlow">
+          <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="goldTextGlow">
             {{ stats.transactionCount }} 笔
           </p>
         </div>
@@ -158,19 +158,19 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div :style="templateCardStyle" class="rounded-xl p-4">
             <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前总资产</p>
-            <p class="text-xl font-bold" :style="incomeGlowText">
+            <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="incomeGlowText">
               ¥{{ assetStats.totalAssets.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
             </p>
           </div>
           <div :style="templateCardStyle" class="rounded-xl p-4">
             <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前总负债</p>
-            <p class="text-xl font-bold" :style="expenseGlowText">
+            <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="expenseGlowText">
               ¥{{ assetStats.totalLiabilities.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
             </p>
           </div>
           <div :style="templateCardStyle" class="rounded-xl p-4">
             <p class="text-sm opacity-70 mb-1" :style="softGoldText">当前净值</p>
-            <p class="text-xl font-bold" :style="assetStats.netWorth >= 0 ? incomeGlowText : expenseGlowText">
+            <p class="text-lg md:text-xl lg:text-2xl font-bold whitespace-nowrap overflow-hidden" :style="assetStats.netWorth >= 0 ? incomeGlowText : expenseGlowText">
               ¥{{ assetStats.netWorth.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
             </p>
           </div>
