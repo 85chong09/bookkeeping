@@ -434,8 +434,6 @@ const currentCategoryOptions = computed(() => {
     const found = findCategoryInTree(categoriesToSearch, catId)
     if (found && found.children && found.children.length > 0) {
       categoriesToSearch = found.children
-    } else {
-      categoriesToSearch = []
     }
   }
   
@@ -488,19 +486,18 @@ function getCategoryIcon(categoryPath) {
 function selectCategory(category) {
   const currentLevel = selectedCategoryPath.value.length
   selectedCategoryPath.value = selectedCategoryPath.value.slice(0, currentLevel)
+  selectedCategoryPath.value.push(category.id)
   
-  if (category.children && category.children.length > 0) {
-    selectedCategoryPath.value.push(category.id)
-  } else {
-    selectedCategoryPath.value.push(category.id)
-    if (recognizedResult.value) {
-      recognizedResult.value.categoryPath = [...selectedCategoryPath.value]
-    }
+  if (recognizedResult.value) {
+    recognizedResult.value.categoryPath = [...selectedCategoryPath.value]
   }
 }
 
 function selectCategoryLevel(index) {
-  selectedCategoryPath.value = selectedCategoryPath.value.slice(0, index)
+  selectedCategoryPath.value = selectedCategoryPath.value.slice(0, index + 1)
+  if (recognizedResult.value) {
+    recognizedResult.value.categoryPath = [...selectedCategoryPath.value]
+  }
 }
 
 function isCategorySelected(id) {
@@ -802,10 +799,12 @@ function loadData() {
   categories.value = getCategories()
 }
 
-watch(() => recognizedResult.value?.type, () => {
-  selectedCategoryPath.value = []
-  if (recognizedResult.value) {
-    recognizedResult.value.categoryPath = []
+watch(() => recognizedResult.value?.type, (newType, oldType) => {
+  if (oldType !== undefined) {
+    selectedCategoryPath.value = []
+    if (recognizedResult.value) {
+      recognizedResult.value.categoryPath = []
+    }
   }
 })
 
