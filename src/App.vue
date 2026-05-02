@@ -1600,14 +1600,17 @@ import {
   updateTransaction,
   deleteTransaction as deleteTransactionFromStorage,
   getAccounts,
+  getFamilyAccounts,
   addAccount,
   updateAccount,
   deleteAccount as deleteAccountFromStorage,
   getCategories,
+  getFamilyCategories,
   addCategory,
   updateCategory,
   deleteCategory as deleteCategoryFromStorage,
   getTemplates,
+  getFamilyTemplates,
   addTemplate,
   updateTemplate,
   deleteTemplate as deleteTemplateFromStorage,
@@ -2459,9 +2462,15 @@ function closeChangePasswordModal() {
 
 function loadData() {
   if (currentUser.value) {
-    accounts.value = getAccounts(currentUser.value.id)
-    categories.value = getCategories(currentUser.value.id)
-    templates.value = getTemplates(currentUser.value.id)
+    if (currentUser.value.familyId) {
+      accounts.value = getFamilyAccounts(currentUser.value.familyId)
+      categories.value = getFamilyCategories(currentUser.value.familyId)
+      templates.value = getFamilyTemplates(currentUser.value.familyId)
+    } else {
+      accounts.value = getAccounts(currentUser.value.id)
+      categories.value = getCategories(currentUser.value.id)
+      templates.value = getTemplates(currentUser.value.id)
+    }
     loadBudgets()
     loadTransactions()
   } else {

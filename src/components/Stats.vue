@@ -262,7 +262,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { Chart, ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale } from 'chart.js'
-import { getTransactions, getAccounts, getCategories, getFamilyTransactions, getFamilyMembers, getCurrentUser } from '../utils/database'
+import { getTransactions, getAccounts, getFamilyAccounts, getCategories, getFamilyTransactions, getFamilyMembers, getCurrentUser } from '../utils/database'
 
 Chart.register(ArcElement, Tooltip, Legend, PieController, BarController, BarElement, CategoryScale, LinearScale)
 
@@ -703,13 +703,15 @@ function loadData() {
   if (currentUser.value) {
     if (props.viewMemberFilter) {
       transactions.value = getTransactions(props.viewMemberFilter)
+      accounts.value = getAccounts(props.viewMemberFilter)
     } else if (currentUser.value.familyId) {
       transactions.value = getFamilyTransactions(currentUser.value.familyId)
       familyMembers.value = getFamilyMembers(currentUser.value.familyId)
+      accounts.value = getFamilyAccounts(currentUser.value.familyId)
     } else {
       transactions.value = getTransactions(currentUser.value.id)
+      accounts.value = getAccounts(currentUser.value.id)
     }
-    accounts.value = getAccounts(currentUser.value.id)
   } else {
     transactions.value = getTransactions()
     accounts.value = getAccounts()

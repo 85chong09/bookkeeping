@@ -640,6 +640,27 @@ function getFamilyTransactions(familyId) {
   return allTransactions.filter(t => memberIds.includes(t.userId))
 }
 
+function getFamilyAccounts(familyId) {
+  const members = getFamilyMembers(familyId)
+  const memberIds = members.map(m => m.userId)
+  const allAccounts = getData(STORAGE_KEYS.ACCOUNTS) || []
+  return allAccounts.filter(a => memberIds.includes(a.userId))
+}
+
+function getFamilyCategories(familyId) {
+  const members = getFamilyMembers(familyId)
+  const memberIds = members.map(m => m.userId)
+  const allCategories = getData(STORAGE_KEYS.CATEGORIES) || []
+  return allCategories.filter(c => memberIds.includes(c.userId) || !c.userId)
+}
+
+function getFamilyTemplates(familyId) {
+  const members = getFamilyMembers(familyId)
+  const memberIds = members.map(m => m.userId)
+  const allTemplates = getData(STORAGE_KEYS.TEMPLATES) || []
+  return allTemplates.filter(t => memberIds.includes(t.userId))
+}
+
 function addTransaction(transaction, userId) {
   const transactions = getTransactions()
   const newTransaction = {
@@ -1547,15 +1568,18 @@ export {
   updateTransaction,
   deleteTransaction,
   getAccounts,
+  getFamilyAccounts,
   addAccount,
   updateAccount,
   deleteAccount,
   getCategories,
+  getFamilyCategories,
   findCategory,
   addCategory,
   updateCategory,
   deleteCategory,
   getTemplates,
+  getFamilyTemplates,
   addTemplate,
   updateTemplate,
   deleteTemplate,
