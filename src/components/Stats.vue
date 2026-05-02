@@ -609,7 +609,50 @@ function getCategoryName(categoryPath) {
   if (!categoryPath || categoryPath.length === 0) return '未分类'
   const categoryId = categoryPath[categoryPath.length - 1]
   const category = findCategoryInTree(categories.value, categoryId)
-  return category ? category.name : categoryId
+  if (category) return category.name
+  
+  const defaultCategoryNames = {
+    'expense': '支出',
+    'income': '收入',
+    'food': '餐饮',
+    'breakfast': '早餐',
+    'lunch': '午餐',
+    'dinner': '晚餐',
+    'snack': '零食',
+    'transport': '交通',
+    'bus': '公交',
+    'subway': '地铁',
+    'taxi': '打车',
+    'fuel': '加油',
+    'shopping': '购物',
+    'clothes': '衣服',
+    'electronics': '数码',
+    'daily': '日用品',
+    'entertainment': '娱乐',
+    'movie': '电影',
+    'game': '游戏',
+    'ktv': 'KTV',
+    'reward': '打赏',
+    'tip': '小费',
+    'gift': '礼物',
+    'housing': '住房',
+    'rent': '房租',
+    'utilities': '水电',
+    'medical': '医疗',
+    'medicine': '药品',
+    'hospital': '医院',
+    'education': '教育',
+    'book': '书籍',
+    'course': '课程',
+    'salary': '工资',
+    'bonus': '奖金',
+    'investment': '投资',
+    'stock': '股票',
+    'fund': '基金',
+    'other_income': '其他收入'
+  }
+  
+  return defaultCategoryNames[categoryId] || '其他'
 }
 
 function filterByDateRange(transactions, startDate, endDate) {
@@ -667,12 +710,12 @@ function loadData() {
       transactions.value = getTransactions(currentUser.value.id)
     }
     accounts.value = getAccounts(currentUser.value.id)
-    categories.value = getCategories(currentUser.value.id)
   } else {
     transactions.value = getTransactions()
     accounts.value = getAccounts()
-    categories.value = getCategories()
   }
+  
+  categories.value = getCategories()
 }
 
 function getPieChartData(type) {
