@@ -1021,6 +1021,503 @@ function isLoggedIn() {
   return !!getCurrentUser()
 }
 
+function generateMockData() {
+  const STORAGE_KEYS = {
+    DB_PASSWORD_HASH: 'bookkeeping_db_password',
+    VIP_STATUS: 'bookkeeping_vip_status',
+    CURRENT_USER: 'bookkeeping_current_user',
+    USERS: 'bookkeeping_users',
+    FAMILIES: 'bookkeeping_families',
+    FAMILY_INVITATIONS: 'bookkeeping_family_invitations',
+    TRANSACTIONS: 'bookkeeping_transactions',
+    ACCOUNTS: 'bookkeeping_accounts',
+    CATEGORIES: 'bookkeeping_categories',
+    TEMPLATES: 'bookkeeping_templates',
+    BUDGETS: 'bookkeeping_budgets'
+  }
+
+  for (const key of Object.values(STORAGE_KEYS)) {
+    localStorage.removeItem(key)
+  }
+
+  const family = {
+    id: 'family_001',
+    name: '幸福家庭',
+    ownerId: null,
+    members: [],
+    createdAt: new Date().toISOString()
+  }
+
+  const passwordHash = hashPassword('123456')
+  
+  const users = [
+    {
+      id: 'user_001',
+      username: 'father',
+      passwordHash,
+      displayName: '爸爸',
+      isVip: true,
+      familyId: 'family_001',
+      familyRole: 'owner',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'user_002',
+      username: 'mother',
+      passwordHash,
+      displayName: '妈妈',
+      isVip: true,
+      familyId: 'family_001',
+      familyRole: 'member',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'user_003',
+      username: 'son',
+      passwordHash,
+      displayName: '儿子',
+      isVip: true,
+      familyId: 'family_001',
+      familyRole: 'member',
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  family.ownerId = 'user_001'
+  family.members = [
+    {
+      userId: 'user_001',
+      username: 'father',
+      displayName: '爸爸',
+      role: 'owner',
+      joinedAt: new Date().toISOString()
+    },
+    {
+      userId: 'user_002',
+      username: 'mother',
+      displayName: '妈妈',
+      role: 'member',
+      joinedAt: new Date().toISOString()
+    },
+    {
+      userId: 'user_003',
+      username: 'son',
+      displayName: '儿子',
+      role: 'member',
+      joinedAt: new Date().toISOString()
+    }
+  ]
+
+  const accounts = [
+    { id: 'acc_001', name: '爸爸-工资卡', icon: '🏦', color: '#64748b', userId: 'user_001' },
+    { id: 'acc_002', name: '爸爸-微信', icon: '💬', color: '#07c160', userId: 'user_001' },
+    { id: 'acc_003', name: '爸爸-支付宝', icon: '💳', color: '#1677ff', userId: 'user_001' },
+    { id: 'acc_004', name: '妈妈-工资卡', icon: '🏦', color: '#ec4899', userId: 'user_002' },
+    { id: 'acc_005', name: '妈妈-微信', icon: '💬', color: '#07c160', userId: 'user_002' },
+    { id: 'acc_006', name: '妈妈-现金', icon: '💵', color: '#22c55e', userId: 'user_002' },
+    { id: 'acc_007', name: '儿子-零花钱', icon: '💵', color: '#f59e0b', userId: 'user_003' },
+    { id: 'acc_008', name: '儿子-微信', icon: '💬', color: '#07c160', userId: 'user_003' }
+  ]
+
+  const categories = [
+    {
+      id: 'expense',
+      name: '支出',
+      type: 'expense',
+      children: [
+        {
+          id: 'food',
+          name: '餐饮',
+          type: 'expense',
+          children: [
+            { id: 'breakfast', name: '早餐', type: 'expense', children: [] },
+            { id: 'lunch', name: '午餐', type: 'expense', children: [] },
+            { id: 'dinner', name: '晚餐', type: 'expense', children: [] },
+            { id: 'snack', name: '零食', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'transport',
+          name: '交通',
+          type: 'expense',
+          children: [
+            { id: 'bus', name: '公交', type: 'expense', children: [] },
+            { id: 'subway', name: '地铁', type: 'expense', children: [] },
+            { id: 'taxi', name: '打车', type: 'expense', children: [] },
+            { id: 'fuel', name: '加油', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'shopping',
+          name: '购物',
+          type: 'expense',
+          children: [
+            { id: 'clothes', name: '衣服', type: 'expense', children: [] },
+            { id: 'electronics', name: '数码', type: 'expense', children: [] },
+            { id: 'daily', name: '日用品', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'entertainment',
+          name: '娱乐',
+          type: 'expense',
+          children: [
+            { id: 'movie', name: '电影', type: 'expense', children: [] },
+            { id: 'game', name: '游戏', type: 'expense', children: [] },
+            { id: 'ktv', name: 'KTV', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'reward',
+          name: '打赏',
+          type: 'expense',
+          children: [
+            { id: 'tip', name: '小费', type: 'expense', children: [] },
+            { id: 'gift', name: '礼物', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'housing',
+          name: '住房',
+          type: 'expense',
+          children: [
+            { id: 'rent', name: '房租', type: 'expense', children: [] },
+            { id: 'utilities', name: '水电', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'medical',
+          name: '医疗',
+          type: 'expense',
+          children: [
+            { id: 'medicine', name: '药品', type: 'expense', children: [] },
+            { id: 'hospital', name: '医院', type: 'expense', children: [] }
+          ]
+        },
+        {
+          id: 'education',
+          name: '教育',
+          type: 'expense',
+          children: [
+            { id: 'book', name: '书籍', type: 'expense', children: [] },
+            { id: 'course', name: '课程', type: 'expense', children: [] }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'income',
+      name: '收入',
+      type: 'income',
+      children: [
+        {
+          id: 'salary',
+          name: '工资',
+          type: 'income',
+          children: []
+        },
+        {
+          id: 'bonus',
+          name: '奖金',
+          type: 'income',
+          children: []
+        },
+        {
+          id: 'investment',
+          name: '投资',
+          type: 'income',
+          children: [
+            { id: 'stock', name: '股票', type: 'income', children: [] },
+            { id: 'fund', name: '基金', type: 'income', children: [] }
+          ]
+        },
+        {
+          id: 'other_income',
+          name: '其他',
+          type: 'income',
+          children: []
+        }
+      ]
+    }
+  ]
+
+  const templates = [
+    { id: 'tpl_001', name: '早餐', type: 'expense', amount: 15, accountId: 'acc_002', categoryPath: ['expense', 'food', 'breakfast'], note: '', userId: 'user_001' },
+    { id: 'tpl_002', name: '午餐', type: 'expense', amount: 30, accountId: 'acc_002', categoryPath: ['expense', 'food', 'lunch'], note: '公司附近', userId: 'user_001' },
+    { id: 'tpl_003', name: '晚餐', type: 'expense', amount: 40, accountId: 'acc_005', categoryPath: ['expense', 'food', 'dinner'], note: '', userId: 'user_002' },
+    { id: 'tpl_004', name: '地铁', type: 'expense', amount: 5, accountId: 'acc_002', categoryPath: ['expense', 'transport', 'subway'], note: '上下班', userId: 'user_001' },
+    { id: 'tpl_005', name: '工资', type: 'income', amount: 0, accountId: 'acc_001', categoryPath: ['income', 'salary'], note: '月薪', userId: 'user_001' }
+  ]
+
+  const generateRandomDate = (year, month) => {
+    const daysInMonth = new Date(year, month, 0).getDate()
+    const day = Math.floor(Math.random() * daysInMonth) + 1
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  }
+
+  const transactions = []
+  let transactionId = 1
+
+  const generateUserTransactions = (userId, userAccounts, months) => {
+    for (const month of months) {
+      for (let day = 1; day <= 10; day++) {
+        const date = `${2026}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+        
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'expense',
+          amount: 15 + Math.floor(Math.random() * 10),
+          date,
+          accountId: userAccounts[Math.floor(Math.random() * userAccounts.length)],
+          categoryPath: ['expense', 'food', 'breakfast'],
+          note: '早餐',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'expense',
+          amount: 25 + Math.floor(Math.random() * 20),
+          date,
+          accountId: userAccounts[Math.floor(Math.random() * userAccounts.length)],
+          categoryPath: ['expense', 'food', 'lunch'],
+          note: '午餐',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        if (day % 2 === 0) {
+          transactions.push({
+            id: `txn_${String(transactionId++).padStart(3, '0')}`,
+            type: 'expense',
+            amount: 35 + Math.floor(Math.random() * 30),
+            date,
+            accountId: userAccounts[Math.floor(Math.random() * userAccounts.length)],
+            categoryPath: ['expense', 'food', 'dinner'],
+            note: '晚餐',
+            userId,
+            createdAt: new Date().toISOString()
+          })
+        }
+      }
+
+      transactions.push({
+        id: `txn_${String(transactionId++).padStart(3, '0')}`,
+        type: 'expense',
+        amount: 100 + Math.floor(Math.random() * 50),
+        date: `${2026}-${String(month).padStart(2, '0')}-15`,
+        accountId: userAccounts[Math.floor(Math.random() * userAccounts.length)],
+        categoryPath: ['expense', 'transport', 'fuel'],
+        note: '加油',
+        userId,
+        createdAt: new Date().toISOString()
+      })
+
+      transactions.push({
+        id: `txn_${String(transactionId++).padStart(3, '0')}`,
+        type: 'expense',
+        amount: 50 + Math.floor(Math.random() * 30),
+        date: `${2026}-${String(month).padStart(2, '0')}-20`,
+        accountId: userAccounts[Math.floor(Math.random() * userAccounts.length)],
+        categoryPath: ['expense', 'shopping', 'daily'],
+        note: '日用品',
+        userId,
+        createdAt: new Date().toISOString()
+      })
+
+      if (userId === 'user_001') {
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'income',
+          amount: 15000 + Math.floor(Math.random() * 5000),
+          date: `${2026}-${String(month).padStart(2, '0')}-05`,
+          accountId: 'acc_001',
+          categoryPath: ['income', 'salary'],
+          note: '工资',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        if (month === 4) {
+          transactions.push({
+            id: `txn_${String(transactionId++).padStart(3, '0')}`,
+            type: 'income',
+            amount: 8000,
+            date: `${2026}-${String(month).padStart(2, '0')}-10`,
+            accountId: 'acc_001',
+            categoryPath: ['income', 'bonus'],
+            note: '季度奖金',
+            userId,
+            createdAt: new Date().toISOString()
+          })
+        }
+      }
+
+      if (userId === 'user_002') {
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'income',
+          amount: 12000 + Math.floor(Math.random() * 3000),
+          date: `${2026}-${String(month).padStart(2, '0')}-05`,
+          accountId: 'acc_004',
+          categoryPath: ['income', 'salary'],
+          note: '工资',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'income',
+          amount: 2000 + Math.floor(Math.random() * 1000),
+          date: `${2026}-${String(month).padStart(2, '0')}-25`,
+          accountId: 'acc_005',
+          categoryPath: ['income', 'investment', 'fund'],
+          note: '基金收益',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+      }
+
+      if (userId === 'user_003') {
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'income',
+          amount: 500,
+          date: `${2026}-${String(month).padStart(2, '0')}-01`,
+          accountId: 'acc_007',
+          categoryPath: ['income', 'other_income'],
+          note: '零花钱',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'expense',
+          amount: 100 + Math.floor(Math.random() * 100),
+          date: `${2026}-${String(month).padStart(2, '0')}-15`,
+          accountId: 'acc_008',
+          categoryPath: ['expense', 'entertainment', 'game'],
+          note: '游戏充值',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+
+        transactions.push({
+          id: `txn_${String(transactionId++).padStart(3, '0')}`,
+          type: 'expense',
+          amount: 50 + Math.floor(Math.random() * 50),
+          date: `${2026}-${String(month).padStart(2, '0')}-20`,
+          accountId: 'acc_007',
+          categoryPath: ['expense', 'food', 'snack'],
+          note: '零食',
+          userId,
+          createdAt: new Date().toISOString()
+        })
+      }
+    }
+  }
+
+  generateUserTransactions('user_001', ['acc_001', 'acc_002', 'acc_003'], [3, 4, 5])
+  generateUserTransactions('user_002', ['acc_004', 'acc_005', 'acc_006'], [3, 4, 5])
+  generateUserTransactions('user_003', ['acc_007', 'acc_008'], [3, 4, 5])
+
+  const budgets = [
+    {
+      id: 'bud_001',
+      name: '餐饮预算',
+      amount: 3000,
+      period: 'month',
+      categoryPath: ['expense', 'food'],
+      isEnabled: true,
+      alertThreshold: 80,
+      userId: 'user_001',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'bud_002',
+      name: '交通预算',
+      amount: 1000,
+      period: 'month',
+      categoryPath: ['expense', 'transport'],
+      isEnabled: true,
+      alertThreshold: 80,
+      userId: 'user_001',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'bud_003',
+      name: '购物预算',
+      amount: 2000,
+      period: 'month',
+      categoryPath: ['expense', 'shopping'],
+      isEnabled: true,
+      alertThreshold: 80,
+      userId: 'user_002',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'bud_004',
+      name: '娱乐预算',
+      amount: 500,
+      period: 'month',
+      categoryPath: ['expense', 'entertainment'],
+      isEnabled: true,
+      alertThreshold: 90,
+      userId: 'user_003',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'bud_005',
+      name: '家庭总支出预算',
+      amount: 8000,
+      period: 'month',
+      categoryPath: ['expense'],
+      isEnabled: true,
+      alertThreshold: 70,
+      userId: 'user_001',
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users))
+  localStorage.setItem(STORAGE_KEYS.FAMILIES, JSON.stringify([family]))
+  localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts))
+  localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categories))
+  localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(templates))
+  localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions))
+  localStorage.setItem(STORAGE_KEYS.BUDGETS, JSON.stringify(budgets))
+  localStorage.setItem(STORAGE_KEYS.VIP_STATUS, 'true')
+
+  console.log('✅ 模拟数据生成成功！')
+  console.log('📊 生成的数据统计:')
+  console.log('  👨‍👩‍👦 家庭: 1个 (幸福家庭)')
+  console.log('  👤 用户: 3个 (爸爸、妈妈、儿子)')
+  console.log('  💳 账户: 8个')
+  console.log('  📝 交易记录:', transactions.length, '条')
+  console.log('  📊 预算: 5个')
+  console.log('')
+  console.log('🔐 登录信息:')
+  console.log('  用户名: father, mother, son')
+  console.log('  密码: 123456')
+  console.log('')
+  console.log('⚠️ 注意: 所有 localStorage 数据已被重置')
+
+  return {
+    success: true,
+    message: '模拟数据生成成功',
+    stats: {
+      families: 1,
+      users: 3,
+      accounts: accounts.length,
+      transactions: transactions.length,
+      budgets: budgets.length
+    }
+  }
+}
+
 export {
   initDatabase,
   login,
@@ -1071,5 +1568,6 @@ export {
   getPeriodDateRange,
   calculateBudgetSpent,
   checkBudgetAlert,
-  checkAllBudgets
+  checkAllBudgets,
+  generateMockData
 }

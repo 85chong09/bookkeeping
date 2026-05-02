@@ -231,10 +231,17 @@
         <div class="absolute bottom-4 left-4 text-6xl opacity-10">💰</div>
       </div>
 
-      <div class="text-center mt-6">
+      <div class="text-center mt-6 space-y-3">
         <p class="text-xs opacity-40" :style="softGoldText">
           默认密码: 88888888 · 家庭共享记账
         </p>
+        <button
+          @click="handleGenerateMockData"
+          :style="miniGoldButtonStyle"
+          class="text-xs px-4 py-2 rounded-md font-medium transition-all duration-300"
+        >
+          📊 生成模拟数据（测试用）
+        </button>
       </div>
     </div>
   </div>
@@ -251,7 +258,8 @@ import {
   initDatabase, 
   DEFAULT_PASSWORD,
   getCurrentUser,
-  isLoggedIn
+  isLoggedIn,
+  generateMockData
 } from '../utils/database'
 
 const emit = defineEmits(['loginSuccess'])
@@ -533,6 +541,15 @@ async function handleChangePassword() {
     }
   } catch (e) {
     errorMessage.value = '修改失败，请重试'
+  }
+}
+
+function handleGenerateMockData() {
+  if (confirm('确定要生成模拟数据吗？这将清空所有现有数据！')) {
+    const result = generateMockData()
+    if (result.success) {
+      alert(`模拟数据生成成功！\n\n📊 生成的数据统计:\n  👨‍👩‍👦 家庭: ${result.stats.families} 个\n  👤 用户: ${result.stats.users} 个\n  💳 账户: ${result.stats.accounts} 个\n  📝 交易记录: ${result.stats.transactions} 条\n  📊 预算: ${result.stats.budgets} 个\n\n🔐 登录信息:\n  用户名: father, mother, son\n  密码: 123456`)
+    }
   }
 }
 
